@@ -1,6 +1,6 @@
 import { test } from '../../fixtures/auth-fixtures.js';
 
-test('UI-06: signed-in customer creates a booking with correct details', { tag: '@hourly' }, async ({ bookingFlow, bookingScenario }) => {
+test('UI-06: signed-in customer creates a booking with correct details @allure.label.severity:critical', { tag: '@hourly' }, async ({ bookingFlow, bookingScenario }) => {
   await bookingFlow.openSpace(bookingScenario);
   await bookingFlow.selectAvailableSlot(bookingScenario);
   await bookingFlow.verifyBookingPrice(bookingScenario);
@@ -10,7 +10,7 @@ test('UI-06: signed-in customer creates a booking with correct details', { tag: 
   await bookingFlow.verifyBookingDetails(bookingScenario);
 });
 
-test('UI-07: My Bookings shows only the signed-in customer’s bookings', async ({ myBookingsFlow, bookingOwnershipScenario }) => {
+test('UI-07: My Bookings shows only the signed-in customer’s bookings @allure.label.severity:blocker', async ({ myBookingsFlow, bookingOwnershipScenario }) => {
   await myBookingsFlow.openMyBookings();
   await myBookingsFlow.verifyBookingInGroup(bookingOwnershipScenario.confirmedBooking, 'Upcoming');
   await myBookingsFlow.verifyBookingInGroup(bookingOwnershipScenario.cancelledBooking, 'Cancelled');
@@ -21,7 +21,7 @@ test('UI-07: My Bookings shows only the signed-in customer’s bookings', async 
   });
 });
 
-test('UI-08: customer can dismiss cancellation and release a booking slot', async ({ account, myBookingsFlow, privateBooking }) => {
+test('UI-08: customer can dismiss cancellation and release a booking slot @allure.label.severity:critical', async ({ account, myBookingsFlow, privateBooking }) => {
   await myBookingsFlow.openMyBookings();
   await myBookingsFlow.verifyBookingConfirmed(privateBooking);
   await myBookingsFlow.requestCancellation(privateBooking);
@@ -35,7 +35,7 @@ test('UI-08: customer can dismiss cancellation and release a booking slot', asyn
   await myBookingsFlow.verifyTimeSlotAvailable(privateBooking, account);
 });
 
-test('UI-09: signed-out customer cannot access private booking pages', { tag: '@security' }, async ({ account, accountFlow, myBookingsFlow, privateBooking }) => {
+test('UI-09: signed-out customer cannot access private booking pages @allure.label.severity:blocker', { tag: '@security' }, async ({ account, accountFlow, myBookingsFlow, privateBooking }) => {
   await myBookingsFlow.openMyBookings();
   await accountFlow.verifySignedIn(account.user.fullName);
   await myBookingsFlow.openBookingDetails(privateBooking);

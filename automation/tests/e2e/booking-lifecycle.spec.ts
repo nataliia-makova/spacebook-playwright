@@ -1,6 +1,6 @@
 import { test } from '../../fixtures/journey-fixtures.js';
 
-test('E2E-01: customer signs up, books and cancels a space', async ({
+test('E2E-01: customer signs up, books and cancels a space @allure.label.severity:critical', async ({
   accountFlow,
   signupCredentials,
   bookingFlow,
