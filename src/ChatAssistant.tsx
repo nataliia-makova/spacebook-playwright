@@ -1,0 +1,92 @@
+import { useEffect, useRef, useState } from 'react';
+import Markdown from 'react-markdown';
+import { Link } from 'react-router-dom';
+import { chatRequestSchema, chatResponseSchema, type ChatMessage, type ChatRequest } from '../shared/contracts.js';
+import { api } from './http.js';
+
+const welcome = "Hi! I'm your SpaceBook assistant. I can help you find spaces, compare prices and answer booking-related questions.";
+const initialMessages: ChatMessage[] = [{ role: 'assistant', content: welcome }];
+
+// Only public application destinations can become clickable links. Raw HTML is disabled.
+function safeLink(url: string): string {
+  return url === '/spaces' || url === '/my-bookings' || /^\/spaces\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(url) ? url : '';
+}
+
+export function ChatAssistant() {
+  const [open, setOpen] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [failedRequest, setFailedRequest] = useState<ChatRequest | null>(null);
+  const active = useRef(true);
+  const end = useRef<HTMLDivElement>(null);
+  useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
+  useEffect(() => { if (open) end.current?.scrollIntoView({ block: 'nearest' }); }, [open, messages, loading, error]);
+
+  async function request(payload: ChatRequest) {
+    setLoading(true); setError('');
+    try {
+      const response = chatResponseSchema.parse(await api('/api/chat', {
+        method: 'POST', body: JSON.stringify(payload)
+      }, 35000));
+      if (active.current) {
+        setMessages(previous => [...previous, { role: 'assistant', content: response.answer }]);
+        setFailedRequest(null);
+      }
+    } catch {
+      if (active.current) {
+        setError('The assistant is temporarily unavailable. Please try again.');
+        setFailedRequest(payload);
+      }
+    } finally { if (active.current) setLoading(false); }
+  }
+
+  function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (loading || failedRequest) return;
+    const history = messages.slice(1).slice(-10);
+    // Stay below the existing body limit, including multi-byte characters and JSON escaping.
+    while (history.length && new TextEncoder().encode(JSON.stringify({ message: input, history })).length > 19000) history.shift();
+    const parsed = chatRequestSchema.safeParse({ message: input, history });
+    if (!parsed.success) { setError('Enter a message of 1–300 characters.'); return; }
+    setMessages(previous => [...previous, { role: 'user', content: parsed.data.message }]);
+    setInput('');
+    void request(parsed.data);
+  }
+
+  function clear() {
+    setMessages(initialMessages); setInput(''); setError(''); setFailedRequest(null);
+  }
+
+  return <aside className="chat-widget" aria-label="SpaceBook assistant">
+    {open && <section id="chat-panel" className="chat-panel" aria-labelledby="chat-title">
+      <header className="chat-header"><h2 id="chat-title">SpaceBook assistant</h2>
+        <button type="button" className="text-button chat-clear" disabled={loading} onClick={clear}>Clear conversation</button>
+        <button type="button" className="text-button chat-close" aria-label="Close assistant" title="Close assistant" onClick={() => setOpen(false)}><span aria-hidden="true">×</span></button>
+      </header>
+      <div className="chat-messages" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions">
+        {messages.map((message, index) => <div key={index} className={`chat-message chat-${message.role}`}>
+          <span className="sr-only">{message.role === 'user' ? 'You' : 'Assistant'}: </span>
+          {message.role === 'assistant' ? <Markdown skipHtml allowedElements={['p', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'br']} unwrapDisallowed urlTransform={safeLink}
+            components={{ a: ({ href, children }) => href ? <Link to={href}>{children}</Link> : <span>{children}</span> }}>{message.content}</Markdown> : message.content}
+        </div>)}
+        {loading && <p role="status" className="chat-loading"><span className="spinner" aria-hidden="true"/> Thinking…</p>}
+        <div ref={end}/>
+      </div>
+      {error && <div className="chat-error" role="alert">{error} {failedRequest && <button className="text-button" type="button" disabled={loading} onClick={() => void request(failedRequest)}>Retry</button>}</div>}
+      <form className="chat-form" onSubmit={submit}>
+        <label className="sr-only" htmlFor="chat-input">Message the assistant</label>
+        <input id="chat-input" value={input} onChange={event => setInput(event.target.value)} maxLength={300} placeholder="Ask about spaces or bookings..." disabled={loading || !!failedRequest}/>
+        <button className="primary-btn" type="submit" disabled={loading || !!failedRequest || !input.trim()}>Send</button>
+      </form>
+      <p className="chat-disclaimer">AI-generated answers may contain mistakes.</p>
+    </section>}
+    <button className="primary-btn chat-toggle" type="button" aria-label={open ? 'Hide assistant' : 'Chat with assistant'} title={open ? 'Hide assistant' : 'Chat with assistant'} aria-expanded={open} aria-controls={open ? 'chat-panel' : undefined} onClick={() => setOpen(value => !value)}>
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-3 3V11.5A8.5 8.5 0 0 1 9.5 3h3a8.5 8.5 0 0 1 8.5 8.5Z"/>
+        <path d="M7 9h8M7 13h5"/>
+      </svg>
+    </button>
+  </aside>;
+}

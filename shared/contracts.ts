@@ -74,3 +74,15 @@ export type Booking = {
   createdAt: string; cancelledAt: string | null; confirmationUrl: string;
 };
 export type ApiError = { error: { code: string; message: string; fieldErrors?: Record<string, string> } };
+
+// Bound individual messages; the existing 20 KB API body limit also applies to history.
+export const chatMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']), content: trimmed(4000)
+}).strict();
+export const chatRequestSchema = z.object({
+  message: trimmed(300), history: z.array(chatMessageSchema).max(10).default([])
+}).strict();
+export const chatResponseSchema = z.object({ answer: trimmed(4000) }).strict();
+export type ChatMessage = z.infer<typeof chatMessageSchema>;
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
+export type ChatResponse = z.infer<typeof chatResponseSchema>;

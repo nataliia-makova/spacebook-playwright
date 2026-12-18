@@ -5,11 +5,12 @@ import path from 'node:path';
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import {
-  availabilityQuerySchema, bookingInputSchema, legacyBookingInputSchema, signupSchema, signinSchema, createSpaceSchema, spacesQuerySchema, uuidSchema,
+  chatRequestSchema, availabilityQuerySchema, bookingInputSchema, legacyBookingInputSchema, signupSchema, signinSchema, createSpaceSchema, spacesQuerySchema, uuidSchema,
   TIMEZONE, CURRENCY, type Booking, type Space, type Slot
 } from '../shared/contracts.js';
 import { immediate, type Database } from './db.js';
 import { config } from './config.js';
+import { chat, ChatError } from './chat.js';
 import { AuthError, assertSameOrigin, clearSession, createUser, currentUser, rateLimit, requireUser, resetLimit, setSession, verifyCredentials } from './auth.js';
 
 type SpaceRow = { id:string; name:string; type:Space['type']; capacity:number; equipment_json:string; hourly_rate:number; opening_hours_json:string; image_url:string };
@@ -162,6 +163,10 @@ export function createApp(db:Database, mode=config.mode) {
     const user=requireUser(db,req);
     const rows=db.prepare('SELECT * FROM bookings WHERE user_id=? ORDER BY starts_at DESC,id').all(user.id) as BookingRow[];
     res.json({bookings:rows.map(bookingView)});
+  });
+  app.post('/api/chat',async(req,res) => {
+    noQuery(req);
+    res.json(await chat(db,parse(chatRequestSchema,req.body)));
   });
   app.get('/api/spaces',(req,res) => {
     const query=parse(spacesQuerySchema,req.query);
@@ -328,7 +333,7 @@ export function createApp(db:Database, mode=config.mode) {
     });
   }
   app.use((error:unknown,_req:Request,res:Response,_next:NextFunction)=>{
-    if (error instanceof HttpError || error instanceof AuthError) {
+    if (error instanceof HttpError || error instanceof AuthError || error instanceof ChatError) {
       const fields=error instanceof HttpError?error.fieldErrors:undefined;
       res.status(error.status).json({error:{code:error.code,message:error.message,...(fields?{fieldErrors:fields}:{})}});
       return;

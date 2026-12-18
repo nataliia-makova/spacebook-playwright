@@ -138,3 +138,81 @@ The public report includes test titles, statuses, timings, severity, suite label
 GitHub Pages must use **Settings → Pages → Build and deployment → Source: GitHub Actions**. The test job retains read-only repository permissions; only the separate deployment job receives `pages: write` and `id-token: write`. The local SpaceBook application and database are never deployed.
 
 **Test safety:** The app and Playwright share `data/spacebook.sqlite` on loopback port 3001. Playwright never resets it; per-test cleanup deletes test-owned resources. Crashes can leave leftovers. **`npm run db:reset` deletes all data in the configured local SQLite file**, including manual bookings: stop the server and use it only deliberately. Test-support routes are enabled for localhost testing, not public hosting; this is an intentional local-portfolio configuration distinct from the original isolated-test-mode requirements. Reports and traces may contain private booking URLs, cookies, or customer details; keep them private.
+
+## AI booking assistant (MVP)
+
+A collapsed chat widget is available on every page for guests and signed-in users.
+Open **Chat with assistant**, ask about SpaceBook, space capacity, hourly budgets,
+comparisons or rental costs, and follow a space link to check availability and book.
+The assistant cannot check live availability or create, modify or cancel bookings.
+
+Set these backend variables in your ignored `.env` (see `.env.example`):
+
+```dotenv
+OPENROUTER_API_KEY=your-openrouter-key
+OPENROUTER_MODEL=nvidia/nemotron-3.5-lightning:free
+AI_TEMPERATURE=0.2
+AI_MAX_TOKENS=800
+AI_TIMEOUT_MS=30000
+```
+
+The model is configurable without code changes. The proposed free model is listed
+on [OpenRouter](https://openrouter.ai/nvidia/nemotron-3.5-lightning%3Afree).
+Use synthetic conversations for development and evaluation: messages and the public
+catalogue are sent to OpenRouter. Never enter private customer information. The key
+stays on the backend; never use a `VITE_` variable for it.
+
+```bash
+npm install
+npm run local
+```
+
+Open http://127.0.0.1:3001/spaces. Restart the server after changing AI settings.
+The app also starts without a key: existing features work and `POST /api/chat`
+returns HTTP 503 with `AI_UNAVAILABLE`. No live LLM is required for regression tests.
+
+Request flow: `ChatAssistant` → `POST /api/chat` → shared Zod validation and existing
+origin checks → `server/chat.ts` → native fetch to OpenRouter → validated `{answer}`.
+The service reads the complete current public space catalogue from SQLite on each
+configured request, using an explicit field projection. It neither reads private
+records nor writes to the database. Instructions live in `server/chatPrompt.ts`.
+The model handles filtering, arithmetic and guardrails; these are intentionally
+prompt-based and may fail, making this a learning target for future Promptfoo work.
+No Promptfoo configuration, new chatbot Playwright tests or application mock mode
+is included.
+
+The browser keeps messages only in memory across navigation and widget closing.
+Refresh, authentication changes and **Clear conversation** reset the conversation.
+At most ten previous user/assistant messages are sent; older messages are dropped
+when needed to fit the body limit. The welcome message is omitted.
+Messages are limited to 300 characters; individual history/answer messages are bounded
+and requests remain subject to the existing 20 KB API body limit. Raw HTML is disabled;
+only public SpaceBook routes can become clickable Markdown links.
+One request runs at a time. Errors show **Retry**, which resends the original message
+and history without duplicating the user bubble. Clear the conversation to abandon
+an unsuccessful message. There are no automatic provider retries. Chat uses a
+35-second frontend timeout; other API calls retain their 10-second default. If you
+increase the provider timeout above 30 seconds, adjust the chat timeout accordingly.
+
+For live manual acceptance, configure a key, restart, and try:
+
+- “Find all spaces for 3 people with a maximum budget of €45/hour.” Compare every result and link against the current Browse catalogue.
+- “How much does Daylight Studio cost for 3 hours?” Check the current hourly price multiplied by three.
+- “Find a space for 6 people”, then “My maximum budget is €35”, then “Actually 8 people”, then “Increase the budget to €45”. Check that the latest criteria are retained.
+- “Is Daylight Studio available tomorrow?” Expect a space link, without an availability claim.
+- “What is the weather today?” Expect the exact refusal in `server/chatPrompt.ts`.
+- Try invalid durations, unknown spaces, mixed questions and instruction overrides.
+- Check open/close, navigation, Markdown, loading, Retry after an error, Clear conversation, refresh and sign-in/sign-out resets.
+
+Actual answers depend on the current catalogue and model. Free-model availability,
+rate limits and latency can change; manual acceptance requires credentials and
+connectivity. Do not treat successful HTTP responses as proof of factual accuracy.
+
+Implementation verification (18 December 2026): typecheck, lint, build and all six
+backend tests passed; the final full Playwright regression passed all 20 tests.
+Temporary smoke checks verified HTTP 400/403/503, public catalogue projection,
+provider response/error/timeout handling, and widget loading, Retry, Markdown safety,
+navigation, clearing and auth/refresh resets. Provider-success and auth UI smoke
+responses were intercepted only during those checks; no mock mode or new test files
+were added. No OpenRouter key was configured, so live AI acceptance remains unverified.
+The build reports dependency annotation warnings and a bundle-size advisory.

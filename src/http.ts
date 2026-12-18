@@ -4,9 +4,9 @@ export type FieldErrors=Record<string,string>;
 export class ApiProblem extends Error {
   constructor(public status:number,public code:string,message:string,public fields:FieldErrors={}){super(message);}
 }
-export async function api<T>(url:string,options:RequestInit={}):Promise<T>{
+export async function api<T>(url:string,options:RequestInit={},timeoutMs=10000):Promise<T>{
   const controller=new AbortController();
-  const timeout=window.setTimeout(()=>controller.abort(),10000);
+  const timeout=window.setTimeout(()=>controller.abort(),timeoutMs);
   try {
     const response=await fetch(url,{...options,credentials:'same-origin',signal:controller.signal,
       headers:{...(options.body?{'Content-Type':'application/json'}:{}),...options.headers}});
