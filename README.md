@@ -78,6 +78,14 @@ View the HTML report:
 npx playwright show-report automation/playwright-report
 ```
 
+Generate the Allure report from the test results:
+
+```bash
+npm run allure:generate
+```
+
+The generated report is saved to `automation/allure-report/` using `allurerc.json`.
+
 ## Explore the application manually (optional)
 
 To use SpaceBook without Playwright:
@@ -121,6 +129,6 @@ Booking times use **Europe/Warsaw**; prices are **EUR integer cents**. Sessions 
 
 ## CI: SpaceBook PR Tests
 
-The repository has **one** GitHub Actions workflow: [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml). It runs on **pull requests to `main`** and via **manual dispatch**. The workflow runs typecheck, lint, backend tests, build, and the six API tests tagged `@pr`; it uploads the Playwright HTML report. No hourly or nightly workflows are scheduled—`@hourly`, `@security`, and `@recovery` are demonstration tags for manual filtering.
+The repository has **one** GitHub Actions workflow: [`.github/workflows/playwright.yml`](.github/workflows/playwright.yml). It runs on **pull requests to `main`** and via **manual dispatch**. The workflow runs typecheck, lint, backend tests, build, and the six API tests tagged `@pr`; it generates an Allure report after successful or failed Playwright execution. The Playwright HTML report and generated Allure report are uploaded as `playwright-report` and `allure-report` artifacts with 7-day retention unless the run is canceled. No hourly or nightly workflows are scheduled—`@hourly`, `@security`, and `@recovery` are demonstration tags for manual filtering.
 
 **Test safety:** The app and Playwright share `data/spacebook.sqlite` on loopback port 3001. Playwright never resets it; per-test cleanup deletes test-owned resources. Crashes can leave leftovers. **`npm run db:reset` deletes all data in the configured local SQLite file**, including manual bookings: stop the server and use it only deliberately. Test-support routes are enabled for localhost testing, not public hosting; this is an intentional local-portfolio configuration distinct from the original isolated-test-mode requirements. Reports and traces may contain private booking URLs, cookies, or customer details; keep them private.

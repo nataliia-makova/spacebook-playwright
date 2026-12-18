@@ -19,6 +19,7 @@
     "build": "npm run typecheck && tsc -p tsconfig.server.json && vite build",
     "start": "node dist-server/server/index.js",
     "test:backend": "tsx --test server/tests/*.test.ts",
+    "allure:generate": "allure generate --clean",
     "local": "npm run build && npm start"
   },
   "dependencies": {

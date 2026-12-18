@@ -49,6 +49,19 @@ jobs:
         id: playwright
         run: npx playwright test --project=api --grep @pr
 
+      - name: Generate Allure report
+        if: ${{ !cancelled() && steps.playwright.outcome != 'skipped' }}
+        run: npm run allure:generate
+
+      - name: Upload Allure report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: allure-report
+          path: automation/allure-report/
+          retention-days: 7
+          if-no-files-found: warn
+
       - name: Upload Playwright HTML report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
@@ -68,5 +81,6 @@ jobs:
             echo "- Test step outcome: **${PLAYWRIGHT_OUTCOME}**"
             echo "- Review the Playwright test step logs for failure details."
             echo "- The Playwright HTML report is uploaded as the \`playwright-report\` artifact for 7 days unless the run is canceled."
-            echo "- The report may contain traces, screenshots, cookies, private booking URLs, or request data; treat it as sensitive."
+            echo "- The Allure report is uploaded as the \`allure-report\` artifact for 7 days when generated unless the run is canceled."
+            echo "- Reports may contain traces, screenshots, cookies, private booking URLs, or request data; treat them as sensitive."
           } >> "$GITHUB_STEP_SUMMARY"
