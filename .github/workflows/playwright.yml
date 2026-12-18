@@ -18,6 +18,8 @@ jobs:
     name: PR API checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      pages-ready: ${{ steps.pages-artifact.outcome == 'success' }}
     env:
       CI: true
     steps:
@@ -38,6 +40,9 @@ jobs:
 
       - name: Lint TypeScript and Playwright tests
         run: npm run lint
+
+      - name: Check public report sanitization
+        run: npm run test:reports
 
       - name: Run backend tests
         run: npm run test:backend
@@ -71,6 +76,18 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
+      - name: Generate public Allure report
+        id: public-report
+        if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && steps.playwright.outcome != 'skipped' }}
+        run: npm run allure:generate:public
+
+      - name: Upload GitHub Pages artifact
+        id: pages-artifact
+        if: ${{ !cancelled() && steps.public-report.outcome == 'success' }}
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: automation/allure-pages/
+
       - name: Summarize Playwright diagnostics
         if: always()
         env:
@@ -83,4 +100,38 @@ jobs:
             echo "- The Playwright HTML report is uploaded as the \`playwright-report\` artifact for 7 days unless the run is canceled."
             echo "- The Allure report is uploaded as the \`allure-report\` artifact for 7 days when generated unless the run is canceled."
             echo "- Reports may contain traces, screenshots, cookies, private booking URLs, or request data; treat them as sensitive."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-report:
+    name: Publish Allure report
+    needs: playwright
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && needs.playwright.outputs.pages-ready == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: allure-pages
+      cancel-in-progress: false
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Deploy Allure report
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Link to Allure report
+        env:
+          REPORT_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          {
+            echo "### Allure report"
+            echo "[View Allure report](${REPORT_URL})"
+            echo "This public report shows results and business steps from the latest published manual run on main."
+            echo "Detailed diagnostics are available in this run's workflow artifacts."
           } >> "$GITHUB_STEP_SUMMARY"

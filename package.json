@@ -20,6 +20,8 @@
     "start": "node dist-server/server/index.js",
     "test:backend": "tsx --test server/tests/*.test.ts",
     "allure:generate": "allure generate --clean",
+    "allure:generate:public": "tsx automation/reporting/prepare-public-results.ts && allure generate --config automation/reporting/allurerc.public.json --clean",
+    "test:reports": "tsx --test automation/reporting/*.test.ts",
     "local": "npm run build && npm start"
   },
   "dependencies": {

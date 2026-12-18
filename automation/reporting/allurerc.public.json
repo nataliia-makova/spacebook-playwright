@@ -1,0 +1,13 @@
+{
+  "name": "SpaceBook PR API Report",
+  "resultsDir": "./automation/allure-public-results",
+  "output": "./automation/allure-pages",
+  "plugins": {
+    "awesome": {
+      "options": {
+        "singleFile": true,
+        "reportLanguage": "en"
+      }
+    }
+  }
+}
