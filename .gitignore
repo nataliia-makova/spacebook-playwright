@@ -11,3 +11,7 @@ automation/test-results/
 playwright-report/
 test-results/
 .DS_Store
+# Allure generated artifacts
+automation/allure-results/
+automation/allure-report/
+automation/allure-history.jsonl

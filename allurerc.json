@@ -1,0 +1,6 @@
+{
+  "name": "SpaceBook Automation Report",
+  "resultsDir": "./automation/allure-results",
+  "output": "./automation/allure-report",
+  "historyPath": "./automation/allure-history.jsonl"
+}

@@ -13,6 +13,18 @@ export default defineConfig({
   reporter: [
     ['list'],
     ['html', { outputFolder: './automation/playwright-report', open: 'never' }],
+    ['allure-playwright', {
+    resultsDir: './automation/allure-results',
+    detail: false,
+    reportMatchers: true,
+    suiteTitle: true,
+    environmentInfo: {
+      application: 'SpaceBook',
+      environment: process.env.CI ? 'CI' : 'Local',
+      node_version: process.version,
+      timezone: 'Europe/Warsaw',
+    },
+  }],
   ],
   use: {
     trace: 'retain-on-failure',
