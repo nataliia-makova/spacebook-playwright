@@ -1,4 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
+import type { TestResult as AllureTestResult } from 'allure-js-commons';
+import { normalizeAllureLabels } from './automation/reporting/allureLabels.js';
 import { APP_ORIGIN, LOCAL_DB_PATH } from './automation/support/testConfig.js';
 
 export default defineConfig({
@@ -15,7 +17,12 @@ export default defineConfig({
     ['html', { outputFolder: './automation/playwright-report', open: 'never' }],
     ['allure-playwright', {
     resultsDir: './automation/allure-results',
-    detail: false,
+    listeners: [{
+      beforeTestResultWrite: (result: AllureTestResult) => {
+        result.labels = normalizeAllureLabels(result.labels);
+      },
+    }],
+    detail: true,
     reportMatchers: true,
     suiteTitle: true,
     environmentInfo: {

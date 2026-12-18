@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { Stage, Status, type TestResult } from 'allure-js-commons';
 import { preparePublicResults, toPublicResult } from './PublicAllureReport.js';
+import { normalizeAllureLabels } from './allureLabels.js';
 
 const privateData = 'private-cookie-and-confirmation-token';
 
@@ -19,6 +20,8 @@ function rawResult(): TestResult {
     precondition: privateData, expectedResult: privateData,
     labels: [
       { name: 'severity', value: 'critical' },
+      { name: 'tag', value: 'allure.label.severity:critical' },
+      { name: 'tag', value: 'pr' },
       { name: 'parentSuite', value: 'api' },
       { name: 'host', value: privateData },
       { name: 'unknown-future-label', value: privateData }
@@ -50,11 +53,34 @@ test('public report retains results, severity and business steps without private
   assert.equal(publicResult.stop! - publicResult.start!, 1000);
   assert.equal(publicResult.historyId, 'history-id');
   assert.deepEqual(publicResult.labels, [
-    { name: 'severity', value: 'critical' }, { name: 'parentSuite', value: 'api' }
+    { name: 'severity', value: 'critical' }, { name: 'tag', value: 'pr' },
+    { name: 'parentSuite', value: 'api' }
   ]);
   assert.equal(publicResult.steps[0]?.name, original.steps[0]?.name);
   assert.equal(publicResult.steps[0]?.status, Status.FAILED);
   assert.equal(JSON.stringify(original), snapshot);
+});
+
+test('metadata tags already represented by labels cannot produce duplicate severity', () => {
+  const labels = [
+    { name: 'severity', value: 'critical' },
+    { name: 'tag', value: 'allure.label.severity:critical' },
+    { name: 'tag', value: '@allure.label.severity=critical' },
+    { name: 'tag', value: 'pr' },
+    { name: 'tag', value: 'security' }
+  ];
+  const original = structuredClone(labels);
+  assert.deepEqual(normalizeAllureLabels(labels), [
+    { name: 'severity', value: 'critical' },
+    { name: 'tag', value: 'pr' },
+    { name: 'tag', value: 'security' }
+  ]);
+  assert.deepEqual(labels, original);
+});
+
+test('a metadata tag without a matching explicit label retains its meaning', () => {
+  const labels = [{ name: 'tag', value: 'allure.label.severity:blocker' }];
+  assert.deepEqual(normalizeAllureLabels(labels), labels);
 });
 
 test('publication copies only sanitized result files and removes stale destination files', async t => {

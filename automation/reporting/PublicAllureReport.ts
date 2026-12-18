@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Status, type StatusDetails, type TestResult } from 'allure-js-commons';
+import { normalizeAllureLabels } from './allureLabels.js';
 
 const publicLabels = new Set([
   'severity', 'language', 'framework', 'package', 'parentSuite', 'suite', 'subSuite', 'tag'
@@ -26,7 +27,7 @@ export function toPublicResult(result: TestResult): TestResult {
     start: result.start,
     stop: result.stop,
     statusDetails: publicStatusDetails(result.status),
-    labels: result.labels
+    labels: normalizeAllureLabels(result.labels)
       .filter(label => publicLabels.has(label.name))
       .map(({ name, value }) => ({ name, value })),
     // Spec bodies contain only business-flow calls, so their top-level step names

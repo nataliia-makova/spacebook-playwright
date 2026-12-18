@@ -2,5 +2,16 @@
   "name": "SpaceBook Automation Report",
   "resultsDir": "./automation/allure-results",
   "output": "./automation/allure-report",
-  "historyPath": "./automation/allure-history.jsonl"
+  "historyPath": "./automation/allure-history.jsonl",
+  "defaultLabels": {
+    "severity": "normal"
+  },
+  "plugins": {
+    "awesome": {
+      "options": {
+        "singleFile": true,
+        "reportLanguage": "en"
+      }
+    }
+  }
 }
