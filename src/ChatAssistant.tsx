@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { chatRequestSchema, chatResponseSchema, type ChatMessage, type ChatRequest } from '../shared/contracts.js';
 import { api } from './http.js';
 
-const welcome = "Hi! I'm your SpaceBook assistant. I can help you find spaces, compare prices and answer booking-related questions.";
+const welcome = "Hi! I'm your SpaceBook AI Assistant. I can help you find spaces, compare prices and answer booking-related questions.";
 const initialMessages: ChatMessage[] = [{ role: 'assistant', content: welcome }];
 
 // Only public application destinations can become clickable links. Raw HTML is disabled.
@@ -21,6 +21,7 @@ export function ChatAssistant() {
   const [failedRequest, setFailedRequest] = useState<ChatRequest | null>(null);
   const active = useRef(true);
   const end = useRef<HTMLDivElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useEffect(() => { if (open) end.current?.scrollIntoView({ block: 'nearest' }); }, [open, messages, loading, error]);
 
@@ -59,11 +60,11 @@ export function ChatAssistant() {
     setMessages(initialMessages); setInput(''); setError(''); setFailedRequest(null);
   }
 
-  return <aside className="chat-widget" aria-label="SpaceBook assistant">
-    {open && <section id="chat-panel" className="chat-panel" aria-labelledby="chat-title">
-      <header className="chat-header"><h2 id="chat-title">SpaceBook assistant</h2>
+  return <aside className="chat-widget" aria-label="SpaceBook AI Assistant">
+    <section id="chat-panel" className={`chat-panel${open ? ' is-open' : ''}`} aria-labelledby="chat-title" aria-hidden={!open} inert={!open}>
+      <header className="chat-header"><h2 id="chat-title">SpaceBook AI Assistant</h2>
         <button type="button" className="text-button chat-clear" disabled={loading} onClick={clear}>Clear conversation</button>
-        <button type="button" className="text-button chat-close" aria-label="Close assistant" title="Close assistant" onClick={() => setOpen(false)}><span aria-hidden="true">×</span></button>
+        <button type="button" className="text-button chat-close" aria-label="Close assistant" title="Close assistant" onClick={() => { setOpen(false); launcher.current?.focus(); }}><span aria-hidden="true">×</span></button>
       </header>
       <div className="chat-messages" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions">
         {messages.map((message, index) => <div key={index} className={`chat-message chat-${message.role}`}>
@@ -81,12 +82,14 @@ export function ChatAssistant() {
         <button className="primary-btn" type="submit" disabled={loading || !!failedRequest || !input.trim()}>Send</button>
       </form>
       <p className="chat-disclaimer">AI-generated answers may contain mistakes.</p>
-    </section>}
-    <button className="primary-btn chat-toggle" type="button" aria-label={open ? 'Hide assistant' : 'Chat with assistant'} title={open ? 'Hide assistant' : 'Chat with assistant'} aria-expanded={open} aria-controls={open ? 'chat-panel' : undefined} onClick={() => setOpen(value => !value)}>
-      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-        <path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l-3 3V11.5A8.5 8.5 0 0 1 9.5 3h3a8.5 8.5 0 0 1 8.5 8.5Z"/>
-        <path d="M7 9h8M7 13h5"/>
-      </svg>
+    </section>
+    <button ref={launcher} className="primary-btn chat-toggle" type="button" aria-label={open ? 'Hide assistant' : 'Chat with assistant'} title={open ? 'Hide assistant' : 'Chat with assistant'} aria-expanded={open} aria-controls={open ? 'chat-panel' : undefined} onClick={() => setOpen(value => !value)}>
+      <span className="chat-visual" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" focusable="false">
+          <path d="M20.8 11.5c0 4.7-3.8 8.1-9 8.1-1.4 0-2.7-.2-3.9-.7L2.8 21l1.1-4.1c-1.5-1.2-2.4-3.1-2.4-5.3 0-4.7 4.1-8.2 9.4-8.2s9.9 3.5 9.9 8.1Z"/>
+          <path d="M7.5 10h9M7.5 13.5h6"/>
+        </svg>
+      </span>
     </button>
   </aside>;
 }
