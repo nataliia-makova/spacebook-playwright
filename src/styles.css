@@ -889,7 +889,7 @@ dialog::backdrop {
 .chat-error {padding:8px 14px;color:#9b3225;font-size:.86rem;flex:0 0 auto}
 .chat-form {display:flex;gap:8px;padding:12px 14px 6px;border-top:1px solid #e6e6df;flex:0 0 auto}
 .chat-form input {min-width:0;flex:1;border:1px solid #cccfcf;border-radius:6px;padding:10px;font-size:.86rem;background:transparent}
-.chat-form button {font-size:.9rem;min-height:40px;padding:8px 14px}
+.chat-form button {display:grid;width:40px;min-width:40px;height:40px;min-height:40px;place-items:center;padding:0;border-radius:50%;flex:0 0 40px}
 .chat-disclaimer {font-size:.75rem;color:#626b63;margin:6px 14px 12px;flex:0 0 auto}
 @media(max-width:540px){.chat-panel{width:calc(100vw - 48px)}}
 @media(prefers-reduced-motion:reduce){.chat-visual,.chat-panel{transition:none}.chat-toggle:hover:not(:disabled) .chat-visual,.chat-toggle:active:not(:disabled) .chat-visual,.chat-panel,.chat-panel.is-open{transform:none}}

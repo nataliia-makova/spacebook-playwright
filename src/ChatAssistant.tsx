@@ -79,7 +79,12 @@ export function ChatAssistant() {
       <form className="chat-form" onSubmit={submit}>
         <label className="sr-only" htmlFor="chat-input">Message the assistant</label>
         <input id="chat-input" value={input} onChange={event => setInput(event.target.value)} maxLength={300} placeholder="Ask about spaces or bookings..." disabled={loading || !!failedRequest}/>
-        <button className="primary-btn" type="submit" disabled={loading || !!failedRequest || !input.trim()}>Send</button>
+        <button className="primary-btn" type="submit" aria-label="Send" disabled={loading || !!failedRequest || !input.trim()}>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M3 3.5 21 12 3 20.5 6.5 12 3 3.5Z" />
+            <path d="M6.5 12H21" />
+          </svg>
+        </button>
       </form>
       <p className="chat-disclaimer">AI-generated answers may contain mistakes.</p>
     </section>
