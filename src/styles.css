@@ -5,6 +5,8 @@
   --brand-subtle:#F5E9EC;
   --brand-border:#DCC2CA;
   --brand-focus:#782F4040;
+  --brand-avatar:#F0E3E7;
+  --font-serif:Georgia,"Times New Roman",serif;
   font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   color:#0d1c1d;
   background:#fdfbf7;
@@ -39,7 +41,7 @@ h1,h2,h3,p {
   margin-top:0
 }
 h1,h2,.wordmark {
-  font-family:Georgia,"Times New Roman",serif;
+  font-family:var(--font-serif);
   font-weight:500;
   letter-spacing:-.035em
 }
@@ -776,14 +778,28 @@ dialog::backdrop {
 
 /* v1.1 — account access and booking management */
 .site-header nav[aria-label="Main"] {display:flex;align-items:center;gap:22px}
-.account-access {position:relative}
+.account-access {position:relative;min-width:0}
 .account-menu {position:relative}
-.account-menu summary,.account-trigger {list-style:none;cursor:pointer;border:1px solid var(--brand-border);border-radius:999px;padding:9px 13px;display:flex;align-items:center;gap:8px;font-size:.91rem;font-weight:600}
+.account-trigger {list-style:none;cursor:pointer;border:0;border-radius:8px;background:transparent;color:inherit;height:44px;padding:6px 10px;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:500;line-height:20px;transition:background-color 150ms ease}
 .account-menu summary::-webkit-details-marker {display:none}
-.account-menu summary span:first-child,.account-trigger span:first-child {color:var(--brand-primary);font-size:1.15rem}
-.account-menu nav {position:absolute;right:0;top:calc(100% + 8px);z-index:10;min-width:165px;display:flex!important;flex-direction:column;align-items:stretch!important;gap:0!important;padding:7px;background:#fffef9;border:1px solid #d7dbd1;border-radius:12px;box-shadow:0 9px 26px #152c1a22}
-.account-menu nav a,.account-menu nav button {display:block;width:100%;text-align:left;background:transparent;border:0;color:#1e3226;padding:11px 12px;border-radius:7px;font:inherit;cursor:pointer;text-decoration:none}
-.account-menu nav a:hover,.account-menu nav button:hover {background:var(--brand-subtle)}
+.account-trigger:hover {background:var(--brand-subtle)}
+.site-header .account-trigger:hover {text-decoration:none}
+.account-trigger:focus-visible,.account-dropdown a:focus-visible,.account-dropdown button:focus-visible {outline:2px solid var(--brand-primary);outline-offset:3px}
+.account-portrait,.account-avatar {width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;color:var(--brand-primary)}
+.account-avatar {border-radius:50%;background:var(--brand-avatar);font-family:var(--font-serif);font-size:18px;font-weight:500;line-height:1;letter-spacing:0}
+.account-label {min-width:0;max-width:180px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.account-chevron {flex-shrink:0;color:var(--brand-primary);transition:transform 150ms ease}
+.account-menu[open]>.account-trigger .account-chevron {transform:rotate(180deg)}
+.account-menu .account-dropdown {position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:260px;max-width:calc(100vw - 32px);display:flex;flex-direction:column;align-items:stretch;gap:0;padding:6px;background:#fffef9;border:1px solid var(--brand-border);border-radius:12px;box-shadow:0 12px 32px #4d1d291a,0 2px 6px #4d1d290a;font-size:14px}
+.account-menu:not([open])>.account-dropdown {display:none}
+.account-profile {display:flex;align-items:center;gap:12px;padding:12px 10px 16px;margin-bottom:6px;border-bottom:1px solid var(--brand-border)}
+.account-full-name {min-width:0;white-space:normal;overflow-wrap:anywhere;font-weight:500;line-height:1.5}
+.account-dropdown a,.account-dropdown button {display:flex;align-items:center;gap:10px;width:100%;min-height:42px;text-align:left;background:transparent;border:0;color:inherit;padding:10px 12px;border-radius:8px;font:inherit;line-height:20px;cursor:pointer;text-decoration:none;transition:background-color 150ms ease}
+.account-dropdown svg {flex-shrink:0;color:var(--brand-primary)}
+.account-dropdown a:hover,.account-dropdown button:hover:not(:disabled) {background:var(--brand-subtle)}
+.site-header .account-dropdown a:hover {text-decoration:none}
+.account-dropdown button:disabled {opacity:.6;cursor:wait}
+@media(prefers-reduced-motion:reduce){.account-trigger,.account-chevron,.account-dropdown a,.account-dropdown button{transition:none}}
 .account-message {position:absolute;right:0;top:100%;z-index:11;background:#fff6e7;border:1px solid #e9d6b4;padding:10px;min-width:210px;font-size:.8rem}
 .auth-page.shell {display:flex;justify-content:center;padding-top:20px;padding-bottom:24px}
 .auth-card {width:min(100%,600px);background:#fffef9;border:1px solid #e0e3d9;border-radius:17px;padding:24px;box-shadow:0 14px 48px #1937220d}
@@ -811,7 +827,7 @@ dialog::backdrop {
 .booking-row p {color:#5d665d;font-size:.91rem;margin:5px 0}
 .booking-row-actions {display:flex;align-items:center;gap:14px;flex-shrink:0}
 .booking-row-actions .link-btn {padding:9px 16px}
-@media(max-width:650px){.site-header nav[aria-label="Main"]{gap:11px}.account-menu summary,.account-trigger{padding:8px}.account-menu summary span:last-child,.account-trigger span:last-child{max-width:95px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.auth-page{padding:22px 16px 55px}.auth-card{padding:25px 19px}.booking-row{align-items:stretch;flex-direction:column;padding:18px}.booking-row-actions{justify-content:flex-start}}
+@media(max-width:650px){.site-header nav[aria-label="Main"]{gap:11px}.account-trigger{padding:6px 8px}.auth-page{padding:22px 16px 55px}.auth-card{padding:25px 19px}.booking-row{align-items:stretch;flex-direction:column;padding:18px}.booking-row-actions{justify-content:flex-start}}
 
 .auth-form-signup {
   display:grid;
@@ -830,12 +846,6 @@ dialog::backdrop {
 .site-header nav[aria-label="Main"] {
   min-width:0
 }
-.account-menu summary span:last-child,.account-trigger span:last-child {
-  max-width:180px;
-  white-space:nowrap;
-  text-overflow:ellipsis;
-  overflow:hidden
-}
 .booking-row>div:first-child {
   min-width:0;
   overflow-wrap:anywhere
@@ -853,13 +863,8 @@ dialog::backdrop {
   .site-header nav[aria-label="Main"]>a {
     font-size:.82rem
   }
-  .account-menu summary span:last-child,.account-trigger span:last-child {
-    max-width:75px
-  }
-}
-@media(max-width:380px) {
-  .account-menu summary span:last-child,.account-trigger span:last-child {
-    display:none
+  .account-label {
+    max-width:100px
   }
 }
 

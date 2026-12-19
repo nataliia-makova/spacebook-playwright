@@ -1,4 +1,4 @@
-import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
+import React,{createContext,useContext,useEffect,useId,useRef,useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {DateTime} from 'luxon';
 import {MIN_PASSWORD_LENGTH,signinSchema,signupSchema,TIMEZONE,type Booking,type User} from '../shared/contracts.js';
@@ -23,15 +23,40 @@ export function AuthProvider({children}:{children:React.ReactNode}){
   useEffect(()=>{void refresh();},[]);
   return <AuthContext.Provider value={{user,loading,error,refresh,setUser}}>{children}</AuthContext.Provider>;
 }
+function MonogramAvatar({initial}:{initial:string}){
+  return <span className="account-avatar" aria-hidden="true">{initial}</span>;
+}
+function AccountChevron(){
+  return <svg className="account-chevron" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5"/></svg>;
+}
 export function AccountMenu(){
   const {user,error,refresh,setUser}=useAuth();
   const navigate=useNavigate();
   const location=useLocation();
+  const menu=useRef<HTMLDetailsElement>(null);
+  const navigationId=useId();
+  const shortName=user?.fullName.trim().split(/\s+/u)[0]||'Account';
+  const initial=[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(shortName)][0]!.segment.toLocaleUpperCase();
   const returnTo=safeReturn(location.pathname==='/auth'
     ?new URLSearchParams(location.search).get('returnTo')
     :location.pathname+location.search);
   const [signingOut,setSigningOut]=useState(false);
   const [message,setMessage]=useState('');
+  const [expanded,setExpanded]=useState(false);
+  useEffect(()=>{
+    const closeOnOutsideClick=(event:MouseEvent)=>{
+      const current=menu.current;
+      if(current?.open&&event.target instanceof Node&&!current.contains(event.target))current.open=false;
+    };
+    const closeOnFocusOutside=(event:FocusEvent)=>{
+      const current=menu.current;
+      if(current?.open&&event.target instanceof Node&&!current.contains(event.target))current.open=false;
+    };
+    document.addEventListener('click',closeOnOutsideClick);
+    document.addEventListener('focusin',closeOnFocusOutside);
+    return ()=>{document.removeEventListener('click',closeOnOutsideClick);document.removeEventListener('focusin',closeOnFocusOutside);};
+  },[]);
+  useEffect(()=>{if(menu.current)menu.current.open=false;setExpanded(false);},[location.key,user?.id]);
   const signout=async()=>{
     if(signingOut)return;
     setSigningOut(true);setMessage('');
@@ -40,11 +65,23 @@ export function AccountMenu(){
     finally{setSigningOut(false);}
   };
   return <div className="account-access">
-    {user?<details className="account-menu"><summary aria-label="Account menu"><span aria-hidden="true">◉</span><span>{user.fullName}</span></summary>
-      <nav aria-label="Account">
-        <Link to="/my-bookings" onClick={event=>{const menu=event.currentTarget.closest('details');if(menu)menu.open=false;}}>My Bookings</Link><button type="button" disabled={signingOut} onClick={()=>void signout()}>{signingOut?'Signing out…':'Sign out'}</button>
+    {user?<details ref={menu} className="account-menu" onToggle={event=>setExpanded(event.currentTarget.open)} onKeyDown={event=>{
+      if(event.key==='Escape'&&menu.current?.open){event.preventDefault();event.stopPropagation();menu.current.open=false;menu.current.querySelector('summary')?.focus();}
+    }}>
+      <summary className="account-trigger" role="button" aria-expanded={expanded} aria-label={`Account menu for ${user.fullName}`} aria-controls={navigationId}>
+        <MonogramAvatar initial={initial}/><bdi className="account-label">{shortName}</bdi><AccountChevron/>
+      </summary>
+      <nav id={navigationId} className="account-dropdown" aria-label="Account" onClick={event=>{
+        if(event.target instanceof Element&&event.target.closest('a')&&menu.current)menu.current.open=false;
+      }}>
+        <div className="account-profile"><MonogramAvatar initial={initial}/><bdi className="account-full-name">{user.fullName}</bdi></div>
+        <Link to="/my-bookings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg>My Bookings</Link>
+        <button type="button" disabled={signingOut} onClick={()=>void signout()}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>{signingOut?'Signing out…':'Sign out'}</button>
       </nav>
-    </details>:<Link className="account-trigger" aria-label="Account" title="Sign in or create an account" to={`/auth?mode=signin&returnTo=${encodeURIComponent(returnTo)}`}><span aria-hidden="true">◉</span><span>Account</span></Link>}
+    </details>:<Link className="account-trigger" aria-label="Account" title="Sign in or create an account" to={`/auth?mode=signin&returnTo=${encodeURIComponent(returnTo)}`}>
+      <span className="account-portrait" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span>
+      <span className="account-label">Account</span><AccountChevron/>
+    </Link>}
     {error&&<p role="alert" className="account-message">Could not check your session. <button type="button" onClick={()=>void refresh()}>Retry session check</button></p>}
     {message&&<p role="alert" className="account-message">{message}</p>}
   </div>;

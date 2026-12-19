@@ -46,3 +46,7 @@ test('UI-09: signed-out customer cannot access private booking pages @allure.lab
   await accountFlow.verifyPrivateBookingInaccessible(privateBooking, account.user);
   await accountFlow.verifySignedOutApiSessionRejected();
 });
+
+test('UI-10: signed-in customer can close the account menu by clicking outside it', async ({ account, accountFlow }) => {
+  await accountFlow.verifyAccountMenuClosesOnOutsideClick(account.user.fullName);
+});

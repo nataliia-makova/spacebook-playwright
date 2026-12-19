@@ -34,6 +34,10 @@ export class AuthPage {
     await this.page.goto('/auth?mode=signin');
   }
 
+  async switchToSignup(): Promise<void> {
+    await this.page.locator('.auth-switch').getByRole('link', { name: 'Sign up', exact: true }).click();
+  }
+
   async signUp(credentials: SignupInput, confirmationPassword = credentials.password): Promise<void> {
     await this.fullNameInput.fill(credentials.fullName);
     await this.emailInput.fill(credentials.email);

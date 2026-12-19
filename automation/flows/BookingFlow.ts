@@ -4,6 +4,7 @@ import type { Booking, Space, User } from '../../shared/contracts.js';
 import { CURRENCY, TIMEZONE } from '../../shared/contracts.js';
 import { BookingDetailsPage } from '../pages/BookingDetailsPage.js';
 import { SpaceDetailsPage } from '../pages/SpaceDetailsPage.js';
+import { AccountPage } from '../pages/AccountPage.js';
 
 export type BookingScenario = {
   customer: Pick<User, 'fullName' | 'email'>;
@@ -42,7 +43,7 @@ export class BookingFlow {
       await expect(spaceDetails.heading, 'The selected space should open.')
         .toBeVisible();
       await expect(
-        spaceDetails.mainNavigation.getByText(scenario.customer.fullName, { exact: true }),
+        new AccountPage(this.page).accountName(scenario.customer.fullName),
         'The authenticated customer should be shown in the navigation.'
       ).toBeVisible();
       await expect(

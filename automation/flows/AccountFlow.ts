@@ -38,6 +38,19 @@ export class AccountFlow {
     });
   }
 
+  async verifyAccountMenuClosesOnOutsideClick(fullName: string): Promise<void> {
+    await test.step('Close the account menu by clicking outside it', async () => {
+      const accountPage = new AccountPage(this.page);
+      await accountPage.openSpaces();
+      await expect(accountPage.accountName(fullName), 'A signed-in customer should have an account menu.')
+        .toBeVisible();
+      await accountPage.openAccountMenu();
+      await expect(accountPage.accountNavigation).toBeVisible();
+      await accountPage.clickSpacesHeading();
+      await expect(accountPage.accountNavigation).toBeHidden();
+    });
+  }
+
   async submitMismatchedSignup(credentials: SignupInput): Promise<void> {
     await test.step('Submit signup with mismatched password confirmation', async () => {
       const authPage = new AuthPage(this.page);
