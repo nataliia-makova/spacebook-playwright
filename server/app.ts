@@ -271,8 +271,8 @@ export function createApp(db:Database, mode=config.mode) {
     const id=randomUUID();
     const image:Record<Space['type'],string>={
       'photography-studio':'/images/daylight-studio.webp',
-      'rehearsal-room':'/images/rehearsal-room.svg',
-      'podcast-booth':'/images/podcast-booth.svg'
+      'rehearsal-room':'/images/rehearsal-room.jpeg',
+      'podcast-booth':'/images/podcast-booth.jpeg'
     };
     immediate(db,()=>db.prepare(`INSERT INTO spaces
       (id,name,type,capacity,equipment_json,hourly_rate,opening_hours_json,image_url)
