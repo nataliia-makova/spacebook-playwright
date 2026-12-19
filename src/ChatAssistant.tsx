@@ -1,11 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import { Link } from 'react-router-dom';
-import { chatRequestSchema, chatResponseSchema, type ChatMessage, type ChatRequest } from '../shared/contracts.js';
-import { api } from './http.js';
+import { chatFailures, chatRequestSchema, chatResponseSchema, type ChatMessage, type ChatRequest } from '../shared/contracts.js';
+import { api, ApiProblem } from './http.js';
 
 const welcome = "Hi! I'm your SpaceBook AI Assistant. I can help you find spaces, compare prices and answer booking-related questions.";
 const initialMessages: ChatMessage[] = [{ role: 'assistant', content: welcome }];
+
+function failureMessage(error: unknown): string {
+  if (error instanceof ApiProblem) {
+    if (error.status === 0) return 'The app server could not be reached or the request timed out. Check your connection and try again.';
+    const failures = Object.values(chatFailures);
+    const failure = failures.find(failure => failure.status === error.status && failure.code === error.code)
+      ?? failures.find(failure => failure.status === error.status);
+    if (failure) return failure.message;
+  }
+  return 'The assistant is temporarily unavailable. Please try again.';
+}
 
 // Only public application destinations can become clickable links. Raw HTML is disabled.
 function safeLink(url: string): string {
@@ -35,9 +46,9 @@ export function ChatAssistant() {
         setMessages(previous => [...previous, { role: 'assistant', content: response.answer }]);
         setFailedRequest(null);
       }
-    } catch {
+    } catch (error) {
       if (active.current) {
-        setError('The assistant is temporarily unavailable. Please try again.');
+        setError(failureMessage(error));
         setFailedRequest(payload);
       }
     } finally { if (active.current) setLoading(false); }

@@ -86,3 +86,15 @@ export const chatResponseSchema = z.object({ answer: trimmed(4000) }).strict();
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type ChatResponse = z.infer<typeof chatResponseSchema>;
+
+// Safe public errors; never forward provider response bodies or credentials.
+export const chatFailures = {
+  notConfigured: { status: 503, code: 'AI_UNAVAILABLE', message: 'The assistant is not configured. Set OPENAI_API_KEY on the server and restart the app.' },
+  providerRejected: { status: 502, code: 'AI_PROVIDER_ERROR', message: 'The AI provider could not complete the request. Please try again later.' },
+  invalidKey: { status: 502, code: 'AI_INVALID_KEY', message: 'OpenAI rejected the API key. Configure a valid OpenAI key on the server and restart the app.' },
+  rateLimited: { status: 429, code: 'AI_RATE_LIMITED', message: 'The assistant has reached its request limit. Please wait before trying again.' },
+  quotaExceeded: { status: 429, code: 'AI_QUOTA_EXCEEDED', message: 'The OpenAI API quota is exhausted. Check API billing and project limits before trying again.' },
+  timeout: { status: 504, code: 'AI_TIMEOUT', message: 'The AI provider took too long to respond. Please try again.' },
+  connection: { status: 502, code: 'AI_CONNECTION_ERROR', message: 'The server could not connect to the AI provider. Please try again later.' },
+  invalidResponse: { status: 502, code: 'AI_INVALID_RESPONSE', message: 'The AI provider returned an unexpected response. Please try again.' }
+} as const;

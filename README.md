@@ -149,17 +149,23 @@ The assistant cannot check live availability or create, modify or cancel booking
 Set these backend variables in your ignored `.env` (see `.env.example`):
 
 ```dotenv
-OPENROUTER_API_KEY=your-openrouter-key
-OPENROUTER_MODEL=nvidia/nemotron-3.5-lightning:free
+OPENAI_API_KEY=your-openai-key
+OPENAI_MODEL=gpt-6-luna
 AI_TEMPERATURE=0.2
 AI_MAX_TOKENS=800
 AI_TIMEOUT_MS=30000
 ```
 
-The model is configurable without code changes. The proposed free model is listed
-on [OpenRouter](https://openrouter.ai/nvidia/nemotron-3.5-lightning%3Afree).
+The model is configurable without code changes. The default is
+[GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), using
+OpenAI's Chat Completions API directly. API usage is billed separately from ChatGPT;
+this is not a free model. The selected model must support Chat Completions,
+`temperature`, and `max_completion_tokens`. For GPT-6 Luna, requests explicitly set
+`reasoning_effort: "none"` so custom temperature is supported and the short output
+budget is available for the visible answer.
 Use synthetic conversations for development and evaluation: messages and the public
-catalogue are sent to OpenRouter. Never enter private customer information. The key
+catalogue are sent to OpenAI. Requests set `store: false` to disable storing chat
+completions for later API retrieval. Never enter private customer information. The key
 stays on the backend; never use a `VITE_` variable for it.
 
 ```bash
@@ -168,18 +174,30 @@ npm run local
 ```
 
 Open http://127.0.0.1:3001/spaces. Restart the server after changing AI settings.
+Use a key created in [OpenAI API settings](https://platform.openai.com/api-keys).
+When upgrading from the previous provider, rename `OPENROUTER_API_KEY` to
+`OPENAI_API_KEY` in `.env`, use your OpenAI key, and replace `OPENROUTER_MODEL` with
+`OPENAI_MODEL=gpt-6-luna`. The old provider variables are no longer read.
 The app also starts without a key: existing features work and `POST /api/chat`
 returns HTTP 503 with `AI_UNAVAILABLE`. No live LLM is required for regression tests.
 
+Chat errors distinguish missing configuration (503), provider failures (502), rate
+limits (429) and timeouts (504). A provider 401 becomes 502 with `AI_INVALID_KEY`
+and instructions to replace the key and restart. Connection failures and invalid
+provider responses have separate codes and messages; raw provider errors are never
+sent to the browser. OpenAI's `insufficient_quota` response has its own 429 error,
+`AI_QUOTA_EXCEEDED`, with billing guidance instead of a temporary rate-limit message.
+A browser connection failure also has its own message.
+
 Request flow: `ChatAssistant` → `POST /api/chat` → shared Zod validation and existing
-origin checks → `server/chat.ts` → native fetch to OpenRouter → validated `{answer}`.
+origin checks → `server/chat.ts` → native fetch to OpenAI → validated `{answer}`.
 The service reads the complete current public space catalogue from SQLite on each
 configured request, using an explicit field projection. It neither reads private
 records nor writes to the database. Instructions live in `server/chatPrompt.ts`.
 The model handles filtering, arithmetic and guardrails; these are intentionally
 prompt-based and may fail, making this a learning target for future Promptfoo work.
-No Promptfoo configuration, new chatbot Playwright tests or application mock mode
-is included.
+No Promptfoo configuration or application mock mode is included. Chat regression
+tests simulate provider/browser failures without making live LLM requests.
 
 The browser keeps messages only in memory across navigation and widget closing.
 Refresh, authentication changes and **Clear conversation** reset the conversation.
@@ -204,7 +222,7 @@ For live manual acceptance, configure a key, restart, and try:
 - Try invalid durations, unknown spaces, mixed questions and instruction overrides.
 - Check open/close, navigation, Markdown, loading, Retry after an error, Clear conversation, refresh and sign-in/sign-out resets.
 
-Actual answers depend on the current catalogue and model. Free-model availability,
+Actual answers depend on the current catalogue and model. Model access,
 rate limits and latency can change; manual acceptance requires credentials and
 connectivity. Do not treat successful HTTP responses as proof of factual accuracy.
 
@@ -214,5 +232,5 @@ Temporary smoke checks verified HTTP 400/403/503, public catalogue projection,
 provider response/error/timeout handling, and widget loading, Retry, Markdown safety,
 navigation, clearing and auth/refresh resets. Provider-success and auth UI smoke
 responses were intercepted only during those checks; no mock mode or new test files
-were added. No OpenRouter key was configured, so live AI acceptance remains unverified.
+were added. No provider key was configured at that time, so live AI acceptance was unverified.
 The build reports dependency annotation warnings and a bundle-size advisory.
