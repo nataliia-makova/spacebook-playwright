@@ -1,4 +1,4 @@
-import type { BookingInput } from '../../shared/contracts.js';
+import type { BookingInput } from '../../app/shared/contracts.js';
 import {
   ApiBookingFlow,
   type SingleBookingScenario,

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DateTime } from 'luxon';
-import type { Booking, Space, User } from '../../shared/contracts.js';
-import { CURRENCY, TIMEZONE } from '../../shared/contracts.js';
+import type { Booking, Space, User } from '../../app/shared/contracts.js';
+import { CURRENCY, TIMEZONE } from '../../app/shared/contracts.js';
 import { BookingDetailsPage } from '../pages/BookingDetailsPage.js';
 import { SpaceDetailsPage } from '../pages/SpaceDetailsPage.js';
 import { AccountPage } from '../pages/AccountPage.js';

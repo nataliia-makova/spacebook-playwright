@@ -2,7 +2,7 @@ import { test as authTest } from './auth-fixtures.js';
 import { RecoveryFlow } from '../flows/RecoveryFlow.js';
 import { AccountIsolationFlow, type AccountIsolationScenario } from '../flows/AccountIsolationFlow.js';
 import type { TestAccount } from '../support/TestDataManager.js';
-import type { Booking } from '../../shared/contracts.js';
+import type { Booking } from '../../app/shared/contracts.js';
 import { futureBookingDate } from '../data/factories.js';
 
 type Fixtures = {

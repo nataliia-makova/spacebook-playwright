@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
-import type { Space, SpaceInput } from '../../shared/contracts.js';
+import type { Space, SpaceInput } from '../../app/shared/contracts.js';
 import { expectApiStatus } from './response.js';
 
 export class TestSupportApi {

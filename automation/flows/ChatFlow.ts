@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
-import type { ChatRequest } from '../../shared/contracts.js';
+import type { ChatRequest } from '../../app/shared/contracts.js';
 import { ChatAssistantPage } from '../pages/ChatAssistantPage.js';
 
 export type ChatFailureScenario = {

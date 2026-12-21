@@ -6,14 +6,15 @@ This file is for assistants and coding agents modifying the **application or Pla
 
 | Location | Responsibility |
 |---|---|
-| `src/main.tsx` | React routes, space discovery/details, booking form and confirmation |
-| `src/accounts.tsx` | Authentication, account menu and My Bookings |
-| `src/http.ts` | Frontend HTTP requests, read/retry behavior |
-| `server/app.ts` | Express REST API, booking rules and test-only endpoints |
-| `server/auth.ts` | Server-managed sessions and authentication |
-| `server/db.ts`, `migrations/` | SQLite connections, transactions, schema evolution |
-| `server/tests/` | Backend HTTP/SQLite tests |
-| `shared/contracts.ts` | Shared API contracts, Zod schemas, constants |
+| `app/src/main.tsx` | React routes, space discovery/details, booking form and confirmation |
+| `app/src/accounts.tsx` | Authentication, account menu and My Bookings |
+| `app/src/http.ts` | Frontend HTTP requests, read/retry behavior |
+| `app/server/app.ts` | Express REST API, booking rules and test-only endpoints |
+| `app/server/auth.ts` | Server-managed sessions and authentication |
+| `app/server/db.ts`, `app/migrations/` | SQLite connections, transactions, schema evolution |
+| `app/server/tests/` | Backend HTTP/SQLite tests |
+| `app/shared/contracts.ts` | Shared API contracts, Zod schemas, constants |
+| `evals/` | AI assistant evaluation assets and future evaluation tooling |
 | `automation/tests/` | Playwright specs grouped as `ui/`, `api/`, `mocked/`, `e2e/` |
 | `automation/flows/` | Business workflows, assertions and `test.step()` |
 | `automation/pages/` | Page-object locators and browser interactions |
@@ -24,7 +25,7 @@ This file is for assistants and coding agents modifying the **application or Pla
 | `playwright.config.ts` | Projects, isolated test server and reports |
 | `.github/workflows/playwright.yml` | One PR-only CI workflow (API tests tagged `@pr`) |
 
-The app uses **React built with Vite**, **one Express process serving UI and API on port 3001**, and **one SQLite file** (`data/spacebook.sqlite`) via Node's built-in `node:sqlite`. `npm run local` builds and starts the single application. No external services are required.
+The app uses **React built with Vite**, **one Express process serving UI and API on port 3001**, and **one SQLite file** (`app/data/spacebook.sqlite`) via Node's built-in `node:sqlite`. `npm run local` builds and starts the single application. Application build outputs are `app/dist/` and `app/dist-server/`. Run npm commands from the repository root; keep the single dependency installation and `.env` there. An existing `DB_PATH=./data/spacebook.sqlite` is resolved to the moved local database for compatibility. No external services are required for the application and regression tests; live AI requests require the configured provider.
 
 ## Application invariants
 
@@ -32,7 +33,7 @@ The app uses **React built with Vite**, **one Express process serving UI and API
 - Booking creation uses a UUID `Idempotency-Key`: identical retries return the original booking; changed payloads or conflicting slots are rejected. Never silently bypass this contract.
 - All customer-facing booking times are in `Europe/Warsaw`; timestamps stored in SQLite are UTC. Use Luxon to handle timezone/DST boundaries.
 - Prices are EUR **integer cents**; compute totals on the server rather than trusting client input.
-- Use shared Zod schemas/contracts from `shared/contracts.ts` for API validation. Database changes belong in additive `migrations/` files, not ad hoc schema resets.
+- Use shared Zod schemas/contracts from `app/shared/contracts.ts` for API validation. Database changes belong in additive `app/migrations/` files, not ad hoc schema resets.
 - `/api/test-support/*` routes are available only to loopback clients for the local automation application (and the legacy isolated backend test mode). Production/development modes cannot access them. The guarded readiness endpoint verifies the local mode, port, origin and database. Do not publish the local server.
 - Never commit or expose real credentials, production data, session cookies, or private confirmation tokens. Use synthetic accounts and booking data in test fixtures. Treat Playwright reports, screenshots, and traces as potentially sensitive artifacts.
 
@@ -51,9 +52,9 @@ The app uses **React built with Vite**, **one Express process serving UI and API
 
 ## Test data, execution, and safety
 
-Playwright uses `APP_ENV=local`, `DB_PATH=./data/spacebook.sqlite`, and `APP_ORIGIN=http://127.0.0.1:3001`. It starts `npm run local` on demand and reuses a guarded, verified existing local server outside CI. The browser and API projects use the same origin. Fixtures create unique resources and delete them after each test; **do not reset the database at startup**. Sequential extension/CLI use is supported; do not run independent test suites concurrently.
+Playwright uses `APP_ENV=local`, `DB_PATH=./app/data/spacebook.sqlite`, and `APP_ORIGIN=http://127.0.0.1:3001`. It starts `npm run local` on demand and reuses a guarded, verified existing local server outside CI. The browser and API projects use the same origin. Fixtures create unique resources and delete them after each test; **do not reset the database at startup**. Sequential extension/CLI use is supported; do not run independent test suites concurrently.
 
-**Warning:** `npm run db:reset` deletes all records in the configured local SQLite file, including manual bookings. Stop the app before using it. If an existing `.env` still contains old settings, update it to match `.env.example`. The single-mode localhost setup is intentionally local-only; unlike the original application requirements, its test-support endpoints are also available for manual use on loopback. Do not deploy this server.
+**Warning:** `npm run db:reset` deletes all records in the configured local SQLite file, including manual bookings. Stop the app before using it. Keep the existing root `.env` and API key; the legacy default database path is supported after moving the database into `app/data/`. Use `.env.example` for new checkouts. The single-mode localhost setup is intentionally local-only; unlike the original application requirements, its test-support endpoints are also available for manual use on loopback. Do not deploy this server.
 
 **Test selection and CI:**
 - `@pr` — fast API checks executed by the PR workflow.

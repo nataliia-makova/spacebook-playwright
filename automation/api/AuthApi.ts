@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
-import type { Booking, User } from '../../shared/contracts.js';
+import type { Booking, User } from '../../app/shared/contracts.js';
 import type { SignupInput } from '../data/factories.js';
 import { expectApiStatus } from './response.js';
 

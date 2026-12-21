@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { DateTime } from 'luxon';
 import { expect, test, type APIRequestContext, type APIResponse } from '@playwright/test';
-import type { ApiError, Booking, BookingInput, Space } from '../../shared/contracts.js';
-import { TIMEZONE } from '../../shared/contracts.js';
+import type { ApiError, Booking, BookingInput, Space } from '../../app/shared/contracts.js';
+import { TIMEZONE } from '../../app/shared/contracts.js';
 import { BookingApi } from '../api/BookingApi.js';
 import type { TestAccount } from '../support/TestDataManager.js';
 

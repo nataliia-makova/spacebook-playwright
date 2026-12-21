@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { APIRequestContext, APIResponse } from '@playwright/test';
-import type { Booking, BookingInput } from '../../shared/contracts.js';
+import type { Booking, BookingInput } from '../../app/shared/contracts.js';
 import { expectApiStatus } from './response.js';
 
 export class BookingApi {

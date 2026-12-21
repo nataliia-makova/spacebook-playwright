@@ -36,7 +36,7 @@ test('auth, booking ownership, concurrency, legacy migration and isolated cleanu
   const dbPath=path.join(dir,'isolated.sqlite');
   const db=openDatabase(dbPath);
   // Exercise migration over an existing first-release database with a real legacy guest booking.
-  db.exec(readFileSync(path.resolve('migrations/001_initial.sql'),'utf8'));
+  db.exec(readFileSync(path.resolve('app/migrations/001_initial.sql'),'utf8'));
   db.prepare('INSERT INTO schema_migrations(version) VALUES (?)').run('001_initial.sql');
   seed(db);
   const space=db.prepare("SELECT * FROM spaces WHERE type='photography-studio' LIMIT 1").get() as {id:string;name:string;hourly_rate:number};

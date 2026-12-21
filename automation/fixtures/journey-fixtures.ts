@@ -1,5 +1,5 @@
-import type { Booking } from '../../shared/contracts.js';
-import { TIMEZONE } from '../../shared/contracts.js';
+import type { Booking } from '../../app/shared/contracts.js';
+import { TIMEZONE } from '../../app/shared/contracts.js';
 import { futureBookingDate } from '../data/factories.js';
 import { BookingFlow } from '../flows/BookingFlow.js';
 import {

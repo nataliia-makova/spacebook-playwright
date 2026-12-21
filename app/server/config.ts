@@ -2,6 +2,13 @@ import 'dotenv/config';
 import path from 'node:path';
 import { z } from 'zod';
 
+export function resolveDatabasePath(value = './app/data/spacebook.sqlite'): string {
+  const resolved = path.resolve(value);
+  // Keep the existing root .env unchanged when moving its default database.
+  return resolved === path.resolve('./data/spacebook.sqlite')
+    ? path.resolve('./app/data/spacebook.sqlite') : resolved;
+}
+
 // SpaceBook is a local application under test. A single SQLite file is shared by
 // manual exploration and Playwright; legacy test/production settings are retained
 // for backend isolation and safety checks.
@@ -19,7 +26,7 @@ const ai = z.object({
 export const config = {
   ai,
   mode: process.env.APP_ENV || 'local',
-  dbPath: path.resolve(process.env.DB_PATH || './data/spacebook.sqlite'),
+  dbPath: resolveDatabasePath(process.env.DB_PATH || undefined),
   port: Number(process.env.PORT || '3001'),
   origin: (process.env.APP_ORIGIN || 'http://127.0.0.1:3001').replace(/\/$/, '')
 };

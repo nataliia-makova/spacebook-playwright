@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { DateTime } from 'luxon';
-import { TIMEZONE, type OpeningHours, type SpaceInput } from '../../shared/contracts.js';
+import { TIMEZONE, type OpeningHours, type SpaceInput } from '../../app/shared/contracts.js';
 
 export type SignupInput = {
   fullName: string;

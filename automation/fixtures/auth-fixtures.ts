@@ -3,9 +3,9 @@ import { TestDataManager, type TestAccount } from '../support/TestDataManager.js
 import { BookingFlow, type BookingScenario } from '../flows/BookingFlow.js';
 import { AccountFlow } from '../flows/AccountFlow.js';
 import { MyBookingsFlow } from '../flows/MyBookingsFlow.js';
-import type { Booking } from '../../shared/contracts.js';
+import type { Booking } from '../../app/shared/contracts.js';
 import { createSpaceInput, futureBookingDate } from '../data/factories.js';
-import { TIMEZONE } from '../../shared/contracts.js';
+import { TIMEZONE } from '../../app/shared/contracts.js';
 
 export type BookingOwnershipScenario = {
   confirmedBooking: Booking;

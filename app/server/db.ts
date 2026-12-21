@@ -17,7 +17,7 @@ export function immediate<T>(db: Database, work: () => T): T {
   catch (error) { db.exec('ROLLBACK'); throw error; }
 }
 export function migrate(db: Database): void {
-  const migrations = path.resolve(process.cwd(), 'migrations');
+  const migrations = path.resolve(process.cwd(), 'app/migrations');
   db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
   for (const file of readdirSync(migrations).filter(f => f.endsWith('.sql')).sort()) {
     if (db.prepare('SELECT 1 FROM schema_migrations WHERE version = ?').get(file)) continue;

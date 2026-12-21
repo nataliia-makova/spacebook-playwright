@@ -1,6 +1,6 @@
 import { expect, test, type Page, type Response as BrowserResponse, type Route } from '@playwright/test';
 import { DateTime } from 'luxon';
-import type { ApiError, Booking, BookingInput } from '../../shared/contracts.js';
+import type { ApiError, Booking, BookingInput } from '../../app/shared/contracts.js';
 import { BookingApi } from '../api/BookingApi.js';
 import { AccountPage } from '../pages/AccountPage.js';
 import { SpaceDetailsPage } from '../pages/SpaceDetailsPage.js';

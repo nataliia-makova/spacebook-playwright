@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { Space } from '../../shared/contracts.js';
+import type { Space } from '../../app/shared/contracts.js';
 import type { TestAccount } from '../support/TestDataManager.js';
 import { AuthPage } from '../pages/AuthPage.js';
 import { SpaceDetailsPage } from '../pages/SpaceDetailsPage.js';

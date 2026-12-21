@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { DateTime } from 'luxon';
-import type { Booking, User } from '../../shared/contracts.js';
+import type { Booking, User } from '../../app/shared/contracts.js';
 import type { BookingDatabaseRecord } from '../support/BookingDatabase.js';
 import { AuthApi } from '../api/AuthApi.js';
 import { readBookingsForSpace } from '../support/BookingDatabase.js';

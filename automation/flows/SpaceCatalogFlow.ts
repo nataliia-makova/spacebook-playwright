@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import type { Space } from '../../shared/contracts.js';
+import type { Space } from '../../app/shared/contracts.js';
 import { SpaceCatalogPage } from '../pages/SpaceCatalogPage.js';
 
 export type CatalogScenario = {

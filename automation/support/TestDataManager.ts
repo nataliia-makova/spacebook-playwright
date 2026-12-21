@@ -1,6 +1,6 @@
 import type { APIRequestContext, BrowserContextOptions } from '@playwright/test';
-import type { Booking, BookingInput, Space, SpaceInput, User } from '../../shared/contracts.js';
-import { signupSchema } from '../../shared/contracts.js';
+import type { Booking, BookingInput, Space, SpaceInput, User } from '../../app/shared/contracts.js';
+import { signupSchema } from '../../app/shared/contracts.js';
 import { AuthApi } from '../api/AuthApi.js';
 import { BookingApi } from '../api/BookingApi.js';
 import { TestSupportApi } from '../api/TestSupportApi.js';

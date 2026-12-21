@@ -1,5 +1,5 @@
 import type { APIRequestContext } from '@playwright/test';
-import type { Availability } from '../../shared/contracts.js';
+import type { Availability } from '../../app/shared/contracts.js';
 import { expectApiStatus } from './response.js';
 
 export class SpaceApi {

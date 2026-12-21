@@ -256,7 +256,7 @@ export function createApp(db:Database, mode=config.mode) {
   test.get('/ready',(_req,res)=>{
     const dbFile=(db.prepare('PRAGMA database_list').all() as {name:string;file:string}[])
       .find(entry=>entry.name==='main')?.file;
-    const expected=path.resolve('./data/spacebook.sqlite');
+    const expected=path.resolve('./app/data/spacebook.sqlite');
     if (mode!=='local' || config.mode!=='local' || config.port!==3001 ||
         config.origin!=='http://127.0.0.1:3001' || config.dbPath!==expected ||
         !dbFile || path.resolve(dbFile)!==config.dbPath) {
@@ -324,7 +324,7 @@ export function createApp(db:Database, mode=config.mode) {
   });
   app.use('/api',(req,res)=>res.status(404).json({error:{code:'NOT_FOUND',message:'This resource could not be found.'}}));
 
-  const root=path.resolve(process.cwd(),'dist');
+  const root=path.resolve(process.cwd(),'app/dist');
   if (existsSync(path.join(root,'index.html'))) {
     app.use(express.static(root));
     app.use((req,res,next)=>{

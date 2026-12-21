@@ -1,10 +1,13 @@
 node_modules/
-dist/
-dist-server/
-data/*.sqlite*
+app/dist/
+app/dist-server/
+*.sqlite*
 .env
+.env.*
+!.env.example
 *.log
 # Playwright generated artifacts
+.playwright-mcp/
 automation/artifacts/
 automation/playwright-report/
 automation/test-results/

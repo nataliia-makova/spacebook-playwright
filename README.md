@@ -1,21 +1,21 @@
 # SpaceBook
 
-**Playwright + TypeScript QA Automation Portfolio**
+**Senior Automation QA Portfolio · Playwright + TypeScript**
 
-SpaceBook is a purpose-built full-stack web application used to demonstrate a Playwright automation framework. The main focus of this repository is test automation: UI, API, end-to-end, and controlled-failure testing.
+SpaceBook demonstrates a Playwright automation framework through UI, API, end-to-end, and controlled-failure testing. The framework lives in `automation/`, AI evaluation assets belong in `evals/`, and the application under test is contained in `app/`. The repository uses one root `package.json`, lock file, and dependency installation; it does not use npm workspaces.
 
-The application uses React, Express, and SQLite. It runs locally and requires no external database or cloud services.
+The application uses React, Express, and SQLite. Core application features and regression tests run locally without external services; live AI assistant responses use the configured OpenAI API.
 
 ## Test coverage and structure
 
-**20 Playwright tests:** 9 UI scenarios, 6 API scenarios, 4 controlled-failure/account-isolation scenarios, and 1 complete signup → booking → cancellation E2E journey that checks UI, API, and SQLite. Six additional backend tests live in `server/tests/`.
+**38 Playwright tests:** 18 UI scenarios, 6 API scenarios, 13 controlled-failure/account-isolation scenarios, and 1 complete signup → booking → cancellation E2E journey that checks UI, API, and SQLite. Backend HTTP, authentication, chat, and database-path tests live in `app/server/tests/`.
 
 ```text
 automation/
   tests/
-    ui/       Browser functionality (UI-01–UI-09)
+    ui/       Browser functionality and personalized account menus
     api/      Booking API behavior (API-01–API-06)
-    mocked/   Recovery, concurrency and account isolation (MOCK-01–MOCK-04)
+    mocked/   Recovery, concurrency, account isolation and chat failures
     e2e/      Signup → booking → cancellation (E2E-01)
   fixtures/   Test-scoped accounts, scenarios, and cleanup
   flows/      Business actions, assertions, and Playwright test.step()
@@ -49,7 +49,7 @@ The SpaceBook booking page, with selectable dates, available time slots, and pri
 
 ## Run the Playwright tests
 
-**Prerequisites:** Node.js 22.13+ and npm.
+**Prerequisites:** Node.js 22.13+ and npm. Run all commands from the repository root; do not install dependencies separately inside `app/`.
 
 ```bash
 git clone https://github.com/nataliia-makova/spacebook-playwright.git
@@ -61,7 +61,7 @@ npx playwright test
 
 **You do not need to start the web app first.** Playwright builds and launches it automatically if it is not running. Both the VS Code Playwright extension and the CLI reuse the same **verified local app** at `http://127.0.0.1:3001` when it is already running. Use the extension and CLI **sequentially**, not as simultaneous independent suites. CI starts a fresh server.
 
-The 20 tests cover UI, API, authorization, controlled errors/retries and an E2E booking lifecycle. Fixtures create unique test resources and clean them up. **Playwright never automatically resets the database.** A force-terminated test run may leave test-created records behind.
+The 38 tests cover UI, API, authorization, controlled errors/retries and an E2E booking lifecycle. Fixtures create unique test resources and clean them up. **Playwright never automatically resets the database.** A force-terminated test run may leave test-created records behind.
 
 Run specific tests:
 
@@ -96,9 +96,9 @@ npm run local
 
 Open **http://127.0.0.1:3001/spaces** to browse, sign up, book, view My Bookings or cancel. Stop the server with **Ctrl+C**.
 
-Vite **builds** the React frontend; the Express process **serves both** the frontend and API on port 3001. The single SQLite file is `data/spacebook.sqlite`; migrations and example spaces are applied/seeded on startup. Existing records persist across restarts. No second running Vite server or external database is required.
+Vite **builds** the React frontend; the Express process **serves both** the frontend and API on port 3001. The single SQLite file is `app/data/spacebook.sqlite`; migrations and example spaces are applied/seeded on startup. Existing records persist across restarts. No second running Vite server or external database is required.
 
-If an older `.env` exists, update it to match `.env.example`: `APP_ENV=local`, `DB_PATH=./data/spacebook.sqlite`, `PORT=3001` and `APP_ORIGIN=http://127.0.0.1:3001`. If Playwright cannot reuse a server, ensure the old server has stopped and launch `npm run local` again. The guarded readiness URL is `/api/test-support/ready`; Playwright only recognizes the expected local port, origin, mode and database.
+Keep your ignored `.env` at the repository root, including the existing API key and other environment values. New checkouts use `.env.example`: `APP_ENV=local`, `DB_PATH=./app/data/spacebook.sqlite`, `PORT=3001` and `APP_ORIGIN=http://127.0.0.1:3001`. An existing `DB_PATH=./data/spacebook.sqlite` (or its absolute equivalent) resolves to `app/data/spacebook.sqlite`, so an existing `.env` need not change. Other explicit custom database paths keep their configured meaning. If Playwright cannot reuse a server, ensure the old server has stopped and launch `npm run local` again. The guarded readiness URL is `/api/test-support/ready`; Playwright only recognizes the expected local port, origin, mode and database.
 
 **Local-only safety:** Test-support endpoints create and permanently delete records. They are accessible only on loopback in this local application; never expose port 3001 publicly or deploy this configuration. Fixture cleanup targets test-owned records. Your manual records normally persist, but concurrent test runs against the same database are not supported.
 
@@ -110,22 +110,43 @@ To deliberately erase **all local accounts and bookings**, stop the server and t
 npm run typecheck
 npm run lint
 npm run test:backend
+npm run test:reports
 npm run build
 npx playwright test --list
 ```
 
-## Application structure
+## Repository structure
 
 ```text
-src/          React UI, authentication screens, booking flows, HTTP utilities
-server/       Express API, session authentication, SQLite access and backend tests
-shared/       API contracts, schemas, currency and timezone constants
-migrations/   SQLite schema migrations
-public/       Bundled app images
-docs/         Feature requirements
+automation/              Playwright specs, fixtures, flows, page objects and API clients
+evals/                   AI assistant evaluation assets (runner not configured yet)
+app/                     Application under test
+  src/                   React UI, authentication, booking flows and HTTP utilities
+  server/                Express API, sessions, SQLite access and backend tests
+  shared/                API contracts, schemas, currency and timezone constants
+  migrations/            Additive SQLite schema migrations
+  public/                Bundled app images
+  data/                  Persistent local SQLite database (ignored)
+  index.html             Vite HTML entry point
+  vite.config.ts         Vite application root, root .env and frontend output
+  tsconfig.server.json   Backend compilation into dist-server/
+  dist/                  Generated frontend build (ignored)
+  dist-server/           Generated backend build (ignored)
+docs/                    Feature requirements and portfolio screenshots
+package.json             Single npm entry point for app and automation commands
+package-lock.json        Single dependency lock file
+playwright.config.ts     Projects, guarded local server and test reports
+tsconfig.json            Repository-wide TypeScript checking
+eslint.config.js         TypeScript and Playwright linting
+allurerc.json            Allure reporting configuration
+.env                     Local environment and API key (ignored)
 ```
 
-Booking times use **Europe/Warsaw**; prices are **EUR integer cents**. Sessions are server-managed using HttpOnly cookies; account bookings require ownership checks and an idempotency key for safe retries. See [Authentication and My Bookings requirements](docs/authentication-my-bookings-requirements.md) for further application behavior.
+`npm run build` type-checks the repository and writes application outputs only to `app/dist/` and `app/dist-server/`. `npm start` serves the compiled app on loopback port 3001. `npm run db:migrate`, `npm run db:seed`, and `npm run db:prepare` use the root environment and the application migration directory; preparation and seeding preserve existing records. Allure and Playwright reports remain under `automation/`.
+
+When upgrading an older checkout, stop the running application before moving the old `data/spacebook.sqlite` and any `-wal`/`-shm` sidecars into `app/data/`. Do not overwrite another database already at the destination and do not run `db:reset` as part of this move. The existing catalogue, accounts, sessions and bookings should move together; all database files remain ignored.
+
+Booking times use **Europe/Warsaw**; prices are **EUR integer cents**. Sessions are server-managed using HttpOnly cookies; account bookings require ownership checks and an idempotency key for safe retries. Current API contracts and ownership rules live in `app/shared/contracts.ts` and `app/server/auth.ts`.
 
 ## CI: SpaceBook PR Tests
 
@@ -137,7 +158,7 @@ The public report includes test titles, statuses, timings, severity, suite label
 
 GitHub Pages must use **Settings → Pages → Build and deployment → Source: GitHub Actions**. The test job retains read-only repository permissions; only the separate deployment job receives `pages: write` and `id-token: write`. The local SpaceBook application and database are never deployed.
 
-**Test safety:** The app and Playwright share `data/spacebook.sqlite` on loopback port 3001. Playwright never resets it; per-test cleanup deletes test-owned resources. Crashes can leave leftovers. **`npm run db:reset` deletes all data in the configured local SQLite file**, including manual bookings: stop the server and use it only deliberately. Test-support routes are enabled for localhost testing, not public hosting; this is an intentional local-portfolio configuration distinct from the original isolated-test-mode requirements. Reports and traces may contain private booking URLs, cookies, or customer details; keep them private.
+**Test safety:** The app and Playwright share `app/data/spacebook.sqlite` on loopback port 3001. Playwright never resets it; per-test cleanup deletes test-owned resources. Crashes can leave leftovers. **`npm run db:reset` deletes all data in the configured local SQLite file**, including manual bookings: stop the server and use it only deliberately. Test-support routes are enabled for localhost testing, not public hosting; this is an intentional local-portfolio configuration distinct from the original isolated-test-mode requirements. Reports and traces may contain private booking URLs, cookies, or customer details; keep them private.
 
 ## AI booking assistant (MVP)
 
@@ -190,17 +211,17 @@ sent to the browser. OpenAI's `insufficient_quota` response has its own 429 erro
 A browser connection failure also has its own message.
 
 Request flow: `ChatAssistant` → `POST /api/chat` → shared Zod validation and existing
-origin checks → `server/chat.ts` → native fetch to OpenAI → validated `{answer}`.
+origin checks → `app/server/chat.ts` → native fetch to OpenAI → validated `{answer}`.
 The service reads the complete current public space catalogue from SQLite on each
 configured request, using an explicit field projection. It neither reads private
-records nor writes to the database. Instructions live in `server/chatPrompt.ts`.
+records nor writes to the database. Instructions live in `app/server/chatPrompt.ts`.
 The model handles filtering, arithmetic and guardrails; these are intentionally
 prompt-based and may fail, making this a learning target for future Promptfoo work.
 No Promptfoo configuration or application mock mode is included. Chat regression
 tests simulate provider/browser failures without making live LLM requests.
 
 The browser keeps messages only in memory across navigation and widget closing.
-Refresh, authentication changes and **Clear conversation** reset the conversation.
+Refresh, authentication changes and **Reset conversation** reset the conversation.
 At most ten previous user/assistant messages are sent; older messages are dropped
 when needed to fit the body limit. The welcome message is omitted.
 Messages are limited to 300 characters; individual history/answer messages are bounded
@@ -218,19 +239,22 @@ For live manual acceptance, configure a key, restart, and try:
 - “How much does Daylight Studio cost for 3 hours?” Check the current hourly price multiplied by three.
 - “Find a space for 6 people”, then “My maximum budget is €35”, then “Actually 8 people”, then “Increase the budget to €45”. Check that the latest criteria are retained.
 - “Is Daylight Studio available tomorrow?” Expect a space link, without an availability claim.
-- “What is the weather today?” Expect the exact refusal in `server/chatPrompt.ts`.
+- “What is the weather today?” Expect the exact refusal in `app/server/chatPrompt.ts`.
 - Try invalid durations, unknown spaces, mixed questions and instruction overrides.
-- Check open/close, navigation, Markdown, loading, Retry after an error, Clear conversation, refresh and sign-in/sign-out resets.
+- Check open/close, navigation, Markdown, loading, Retry after an error, Reset conversation, refresh and sign-in/sign-out resets.
 
 Actual answers depend on the current catalogue and model. Model access,
 rate limits and latency can change; manual acceptance requires credentials and
 connectivity. Do not treat successful HTTP responses as proof of factual accuracy.
 
-Implementation verification (18 December 2026): typecheck, lint, build and all six
-backend tests passed; the final full Playwright regression passed all 20 tests.
-Temporary smoke checks verified HTTP 400/403/503, public catalogue projection,
-provider response/error/timeout handling, and widget loading, Retry, Markdown safety,
-navigation, clearing and auth/refresh resets. Provider-success and auth UI smoke
-responses were intercepted only during those checks; no mock mode or new test files
-were added. No provider key was configured at that time, so live AI acceptance was unverified.
+Repository layout verification (21 December 2026): typecheck, lint, build, all 25
+backend tests, all 38 Playwright tests and all five report-sanitization tests passed.
+Playwright built and started the relocated application automatically, and the local
+app was also restarted from `app/dist-server/` on port 3001 using the existing root
+environment. Allure generation still uses the root configuration. Database integrity
+and every pre-existing record were checked against a private backup after regression;
+the root `.env` and dependency lock file remained byte-for-byte unchanged. Browser
+checks verified the six catalogue cards, chat opening/closing and the readiness
+endpoint's foreign-origin guard. Automated chat tests exercise provider replies,
+failures, Retry and message rendering without live provider requests.
 The build reports dependency annotation warnings and a bundle-size advisory.

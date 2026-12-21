@@ -1,5 +1,5 @@
 import { expect, test, type APIRequestContext, type APIResponse, type Page } from '@playwright/test';
-import type { ApiError, Booking, User } from '../../shared/contracts.js';
+import type { ApiError, Booking, User } from '../../app/shared/contracts.js';
 import type { SignupInput } from '../data/factories.js';
 import { AccountPage } from '../pages/AccountPage.js';
 import { AuthPage } from '../pages/AuthPage.js';
