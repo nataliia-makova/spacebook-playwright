@@ -1,6 +1,6 @@
 import { CURRENCY, TIMEZONE } from '../shared/contracts.js';
 
-export const CHAT_REFUSAL = "I'm here to help you with SpaceBook, finding suitable spaces and answering booking-related questions. Unfortunately, I can't assist with topics outside this scope.";
+export const CHAT_REFUSAL = "I can help with SpaceBook spaces and bookings, but not other topics.";
 
 export function chatPrompt(catalogue: unknown): string {
   return `You are the SpaceBook AI Assistant.
