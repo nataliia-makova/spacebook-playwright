@@ -3,6 +3,7 @@ import Markdown from 'react-markdown';
 import { Link } from 'react-router-dom';
 import { chatFailures, chatRequestSchema, chatResponseSchema, type ChatMessage, type ChatRequest } from '../shared/contracts.js';
 import { api, ApiProblem } from './http.js';
+import { accountIdentity, MonogramAvatar, useAuth } from './accounts.js';
 
 const welcome = "Hi! I'm your SpaceBook AI Assistant. I can help you find spaces, compare prices and answer booking-related questions.";
 const initialMessages: ChatMessage[] = [{ role: 'assistant', content: welcome }];
@@ -24,6 +25,8 @@ function safeLink(url: string): string {
 }
 
 export function ChatAssistant() {
+  const { user } = useAuth();
+  const { shortName, initial } = accountIdentity(user?.fullName || '');
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [input, setInput] = useState('');
@@ -33,8 +36,16 @@ export function ChatAssistant() {
   const active = useRef(true);
   const end = useRef<HTMLDivElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
+  const composer = useRef<HTMLInputElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { active.current = true; return () => { active.current = false; }; }, []);
   useEffect(() => { if (open) end.current?.scrollIntoView({ block: 'nearest' }); }, [open, messages, loading, error]);
+  useEffect(() => { if (open) (composer.current?.disabled ? closeButton.current : composer.current)?.focus({ preventScroll: true }); }, [open]);
+
+  function close() {
+    setOpen(false);
+    launcher.current?.focus();
+  }
 
   async function request(payload: ChatRequest) {
     setLoading(true); setError('');
@@ -72,32 +83,50 @@ export function ChatAssistant() {
   }
 
   return <aside className="chat-widget" aria-label="SpaceBook AI Assistant">
-    <section id="chat-panel" className={`chat-panel${open ? ' is-open' : ''}`} aria-labelledby="chat-title" aria-hidden={!open} inert={!open}>
-      <header className="chat-header"><h2 id="chat-title">SpaceBook AI Assistant</h2>
-        <button type="button" className="text-button chat-clear" disabled={loading} onClick={clear}>Clear conversation</button>
-        <button type="button" className="text-button chat-close" aria-label="Close assistant" title="Close assistant" onClick={() => { setOpen(false); launcher.current?.focus(); }}><span aria-hidden="true">×</span></button>
+    <section id="chat-panel" className={`chat-panel${open ? ' is-open' : ''}`} aria-labelledby="chat-title chat-subtitle" aria-hidden={!open} inert={!open} onKeyDown={event => {
+      if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); }
+    }}>
+      <header className="chat-header">
+        <span className="chat-brand-avatar" aria-hidden="true">S</span>
+        <div className="chat-brand"><h2 id="chat-title">SpaceBook</h2><p id="chat-subtitle">AI assistant</p></div>
+        <button type="button" className="chat-icon-button" aria-label="Reset conversation" title="Reset conversation" disabled={loading} onClick={clear}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 10a9 9 0 1 1 2.6 8.4M3 4v6h6"/></svg>
+        </button>
+        <button ref={closeButton} type="button" className="chat-icon-button" aria-label="Close assistant" title="Close assistant" onClick={close}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
       </header>
       <div className="chat-messages" role="log" aria-label="Conversation" aria-live="polite" aria-relevant="additions">
         {messages.map((message, index) => <div key={index} className={`chat-message chat-${message.role}`}>
-          <span className="sr-only">{message.role === 'user' ? 'You' : 'Assistant'}: </span>
-          {message.role === 'assistant' ? <Markdown skipHtml allowedElements={['p', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'br']} unwrapDisallowed urlTransform={safeLink}
-            components={{ a: ({ href, children }) => href ? <Link to={href}>{children}</Link> : <span>{children}</span> }}>{message.content}</Markdown> : message.content}
+          <span className="chat-message-avatar" aria-hidden="true">
+            {message.role === 'assistant' ? <span className="chat-brand-avatar">S</span> : user ? <MonogramAvatar initial={initial}/> :
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/></svg>}
+          </span>
+          <div className="chat-message-content">
+            <bdi className="chat-sender">{message.role === 'assistant' ? 'SpaceBook' : user ? shortName : 'You'}</bdi>
+            <div className="chat-bubble">
+              {message.role === 'assistant' ? <Markdown skipHtml allowedElements={['p', 'strong', 'em', 'ul', 'ol', 'li', 'a', 'br']} unwrapDisallowed urlTransform={safeLink}
+                components={{ a: ({ href, children }) => href ? <Link to={href}>{children}</Link> : <span>{children}</span> }}>{message.content}</Markdown> : message.content}
+            </div>
+          </div>
         </div>)}
         {loading && <p role="status" className="chat-loading"><span className="spinner" aria-hidden="true"/> Thinking…</p>}
+        {error && <div className="chat-error" role="alert">{error} {failedRequest && <button className="text-button" type="button" disabled={loading} onClick={() => void request(failedRequest)}>Retry</button>}</div>}
         <div ref={end}/>
       </div>
-      {error && <div className="chat-error" role="alert">{error} {failedRequest && <button className="text-button" type="button" disabled={loading} onClick={() => void request(failedRequest)}>Retry</button>}</div>}
-      <form className="chat-form" onSubmit={submit}>
-        <label className="sr-only" htmlFor="chat-input">Message the assistant</label>
-        <input id="chat-input" value={input} onChange={event => setInput(event.target.value)} maxLength={300} placeholder="Ask about spaces or bookings..." disabled={loading || !!failedRequest}/>
-        <button className="primary-btn" type="submit" aria-label="Send" disabled={loading || !!failedRequest || !input.trim()}>
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M3 3.5 21 12 3 20.5 6.5 12 3 3.5Z" />
-            <path d="M6.5 12H21" />
-          </svg>
-        </button>
-      </form>
-      <p className="chat-disclaimer">AI-generated answers may contain mistakes.</p>
+      <footer className="chat-composer">
+        <form className="chat-form" onSubmit={submit}>
+          <label className="sr-only" htmlFor="chat-input">Message the assistant</label>
+          <input ref={composer} id="chat-input" value={input} onChange={event => setInput(event.target.value)} maxLength={300} placeholder="Write a message..." disabled={loading || !!failedRequest}/>
+          <button className="primary-btn" type="submit" aria-label="Send" disabled={loading || !!failedRequest || !input.trim()}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M3 3.5 21 12 3 20.5 6.5 12 3 3.5Z" />
+              <path d="M6.5 12H21" />
+            </svg>
+          </button>
+        </form>
+        <p className="chat-disclaimer">AI-generated answers may contain mistakes.</p>
+      </footer>
     </section>
     <button ref={launcher} className="primary-btn chat-toggle" type="button" aria-label={open ? 'Hide assistant' : 'Chat with assistant'} title={open ? 'Hide assistant' : 'Chat with assistant'} aria-expanded={open} aria-controls={open ? 'chat-panel' : undefined} onClick={() => setOpen(value => !value)}>
       <span className="chat-visual" aria-hidden="true">

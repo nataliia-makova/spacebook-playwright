@@ -23,7 +23,12 @@ export function AuthProvider({children}:{children:React.ReactNode}){
   useEffect(()=>{void refresh();},[]);
   return <AuthContext.Provider value={{user,loading,error,refresh,setUser}}>{children}</AuthContext.Provider>;
 }
-function MonogramAvatar({initial}:{initial:string}){
+export function accountIdentity(fullName:string){
+  const shortName=fullName.trim().split(/\s+/u)[0]||'Account';
+  const initial=[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(shortName)][0]!.segment.toLocaleUpperCase();
+  return {shortName,initial};
+}
+export function MonogramAvatar({initial}:{initial:string}){
   return <span className="account-avatar" aria-hidden="true">{initial}</span>;
 }
 function AccountChevron(){
@@ -35,8 +40,7 @@ export function AccountMenu(){
   const location=useLocation();
   const menu=useRef<HTMLDetailsElement>(null);
   const navigationId=useId();
-  const shortName=user?.fullName.trim().split(/\s+/u)[0]||'Account';
-  const initial=[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(shortName)][0]!.segment.toLocaleUpperCase();
+  const {shortName,initial}=accountIdentity(user?.fullName||'');
   const returnTo=safeReturn(location.pathname==='/auth'
     ?new URLSearchParams(location.search).get('returnTo')
     :location.pathname+location.search);
