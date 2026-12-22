@@ -20,3 +20,4 @@ automation/allure-report/
 automation/allure-public-results/
 automation/allure-pages/
 automation/allure-history.jsonl
+evals/dist

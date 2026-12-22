@@ -22,7 +22,10 @@
     "allure:generate": "allure generate --clean",
     "allure:generate:public": "tsx automation/reporting/prepare-public-results.ts && allure generate --config automation/reporting/allurerc.public.json --clean",
     "test:reports": "tsx --test automation/reporting/*.test.ts",
-    "local": "npm run build && npm start"
+    "local": "npm run build && npm start",
+    "eval:build": "tsc -p evals/tsconfig.json",
+    "eval:run": "npm run eval:build && promptfoo eval -c evals/promptfooconfig.yaml --no-cache",
+    "eval:test": "tsx --test evals/tests/*.test.mts"
   },
   "dependencies": {
     "dotenv": "^17.2.3",
@@ -47,6 +50,7 @@
     "concurrently": "^9.2.1",
     "eslint": "^10.14.0",
     "eslint-plugin-playwright": "^2.12.2",
+    "promptfoo": "^0.128.0",
     "tsx": "4.20.6",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.1",

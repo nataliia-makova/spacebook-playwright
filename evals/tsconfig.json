@@ -1,0 +1,12 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "./assertions",
+    "outDir": "./dist",
+    "allowImportingTsExtensions": false
+  },
+  "include": [
+    "assertions/**/*.mts"
+  ]
+}

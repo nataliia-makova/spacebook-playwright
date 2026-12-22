@@ -1,0 +1,41 @@
+description: SpaceBook AI Assistant Evaluations
+
+prompts:
+  - "{{message}}"
+
+providers:
+  - id: http://127.0.0.1:3001/api/chat
+    label: SpaceBook Chat API
+    config:
+      method: POST
+      headers:
+        Content-Type: application/json
+        Origin: http://127.0.0.1:3001
+      body:
+        message: "{{prompt}}"
+        history: []
+      transformResponse: "json.answer"
+
+defaultTest:
+  options:
+    disableVarExpansion: true
+
+  vars:
+    catalogueSpaces:
+      - Daylight Studio
+      - Roundtable Podcast Studio
+      - The Rehearsal Room
+      - Portrait Studio
+      - Voice & Sound Booth
+      - Harmony Rehearsal Studio
+
+  assert:
+    - type: javascript
+      metric: completeness
+      value: file://dist/completeness.mjs
+
+    - type: javascript
+      metric: precision
+      value: file://dist/precision.mjs
+
+tests: file://datasets/recommendations.jsonl
