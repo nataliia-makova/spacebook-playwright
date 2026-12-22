@@ -14,7 +14,22 @@ providers:
       body:
         message: "{{prompt}}"
         history: []
-      transformResponse: "json.answer"
+      transformResponse: |
+        (json) => {
+          if (typeof json?.answer !== 'string') throw new Error('Expected chat answer');
+          const tokenUsage = {
+            ...(typeof json.promptTokens === 'number' ? { prompt: json.promptTokens } : {}),
+            ...(typeof json.completionTokens === 'number' ? { completion: json.completionTokens } : {}),
+            ...(typeof json.totalTokens === 'number' ? { total: json.totalTokens } : {}),
+            ...(typeof json.cachedInputTokens === 'number' ? { cached: json.cachedInputTokens } : {})
+          };
+          return {
+            output: json.answer,
+            ...(Object.keys(tokenUsage).length ? { tokenUsage } : {}),
+            ...(typeof json.estimatedCostUsd === 'number' ? { cost: json.estimatedCostUsd } : {}),
+            ...(typeof json.model === 'string' ? { metadata: { model: json.model } } : {})
+          };
+        }
 
 defaultTest:
   options:

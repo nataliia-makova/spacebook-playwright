@@ -184,6 +184,15 @@ this is not a free model. The selected model must support Chat Completions,
 `temperature`, and `max_completion_tokens`. For GPT-6 Luna, requests explicitly set
 `reasoning_effort: "none"` so custom temperature is supported and the short output
 budget is available for the visible answer.
+Successful `/api/chat` responses include the configured or provider-reported model
+identifier and any token counts returned by OpenAI. Cost estimates use standard
+per-million-token rates listed in [OpenAI's API pricing](https://developers.openai.com/api/docs/pricing)
+for `gpt-6-luna` ($0.10 input, $0.01 cached input, $0.50 output) and
+`gpt-5.4-mini` ($0.75 input, $0.075 cached input, $4.50 output). For another model,
+set `OPENAI_INPUT_PRICE_PER_1M_TOKENS` and `OPENAI_OUTPUT_PRICE_PER_1M_TOKENS`
+together, and optionally `OPENAI_CACHED_INPUT_PRICE_PER_1M_TOKENS`. These values
+apply to the configured model and are in USD. Cost is omitted if pricing or required
+usage data is unavailable; cached-token counts are omitted when not reported.
 Use synthetic conversations for development and evaluation: messages and the public
 catalogue are sent to OpenAI. Requests set `store: false` to disable storing chat
 completions for later API retrieval. Never enter private customer information. The key
@@ -211,10 +220,11 @@ sent to the browser. OpenAI's `insufficient_quota` response has its own 429 erro
 A browser connection failure also has its own message.
 
 Request flow: `ChatAssistant` → `POST /api/chat` → shared Zod validation and existing
-origin checks → `app/server/chat.ts` → native fetch to OpenAI → validated `{answer}`.
-The service reads the complete current public space catalogue from SQLite on each
-configured request, using an explicit field projection. It neither reads private
-records nor writes to the database. Instructions live in `app/server/chatPrompt.ts`.
+origin checks → `app/server/chat.ts` → native fetch to OpenAI → validated `{answer}`
+and available evaluation telemetry. The service reads the complete current public
+space catalogue from SQLite on each configured request, using an explicit field
+projection. It neither reads private records nor writes to the database. Instructions
+live in `app/server/chatPrompt.ts`.
 The model handles filtering, arithmetic and guardrails; these are intentionally
 prompt-based and may fail, making this a learning target for future Promptfoo work.
 No Promptfoo configuration or application mock mode is included. Chat regression

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { chatFailures, chatResponseSchema, type ChatRequest, type ChatResponse } from '../shared/contracts.js';
 import type { Database } from './db.js';
-import { config } from './config.js';
+import { chatTokenPricing, config } from './config.js';
 import { chatPrompt } from './chatPrompt.js';
 
 export class ChatError extends Error {
@@ -30,8 +30,61 @@ function publicCatalogue(db: Database) {
 
 const providerResponseSchema = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.string().trim().min(1) }) })).min(1)
-});
+}).passthrough();
 const providerErrorSchema = z.object({ error: z.object({ code: z.string().nullish() }) });
+const providerModelSchema = z.string().trim().min(1).max(200);
+const tokenCountSchema = z.number().int().nonnegative();
+const providerUsageSchema = z.object({}).passthrough();
+
+function providerTokenCount(usage: Record<string, unknown>, key: string): number | undefined {
+  const parsed = tokenCountSchema.safeParse(usage[key]);
+  return parsed.success ? parsed.data : undefined;
+}
+
+function chatTelemetry(response: z.infer<typeof providerResponseSchema>) {
+  const parsedModel = providerModelSchema.safeParse(response.model);
+  const model = parsedModel.success ? parsedModel.data : config.ai.model;
+  const usageResult = providerUsageSchema.safeParse(response.usage);
+  const usage = usageResult.success ? usageResult.data : undefined;
+  if (!usage) return { model };
+
+  const promptTokens = providerTokenCount(usage, 'prompt_tokens');
+  const completionTokens = providerTokenCount(usage, 'completion_tokens');
+  const totalTokens = providerTokenCount(usage, 'total_tokens');
+  const detailsResult = providerUsageSchema.safeParse(usage.prompt_tokens_details);
+  const details = detailsResult.success ? detailsResult.data : undefined;
+  const cachedCountPresent = !!details && Object.hasOwn(details, 'cached_tokens');
+  const rawCachedInputTokens = details ? providerTokenCount(details, 'cached_tokens') : undefined;
+  const cachedInputTokens = promptTokens !== undefined && rawCachedInputTokens !== undefined &&
+    rawCachedInputTokens <= promptTokens ? rawCachedInputTokens : undefined;
+
+  const telemetry: {
+    model: string;
+    promptTokens?: number;
+    completionTokens?: number;
+    totalTokens?: number;
+    cachedInputTokens?: number;
+    estimatedCostUsd?: number;
+  } = { model };
+  if (promptTokens !== undefined) telemetry.promptTokens = promptTokens;
+  if (completionTokens !== undefined) telemetry.completionTokens = completionTokens;
+  if (totalTokens !== undefined) telemetry.totalTokens = totalTokens;
+  if (cachedInputTokens !== undefined) telemetry.cachedInputTokens = cachedInputTokens;
+
+  const pricing = chatTokenPricing(model);
+  const cacheUsageIsValid = !cachedCountPresent ||
+    (cachedInputTokens !== undefined && cachedInputTokens <= (promptTokens ?? -1));
+  if (pricing && promptTokens !== undefined && completionTokens !== undefined && cacheUsageIsValid &&
+      (cachedInputTokens === undefined || cachedInputTokens === 0 || pricing.cachedInputPerMillion !== undefined)) {
+    const uncachedInputTokens = promptTokens - (cachedInputTokens ?? 0);
+    telemetry.estimatedCostUsd = (
+      uncachedInputTokens * pricing.inputPerMillion +
+      (cachedInputTokens ?? 0) * (pricing.cachedInputPerMillion ?? pricing.inputPerMillion) +
+      completionTokens * pricing.outputPerMillion
+    ) / 1_000_000;
+  }
+  return telemetry;
+}
 
 export async function chat(db: Database, input: ChatRequest): Promise<ChatResponse> {
   if (!config.ai.apiKey) throw new ChatError('notConfigured');
@@ -72,7 +125,10 @@ export async function chat(db: Database, input: ChatRequest): Promise<ChatRespon
     }
     const parsed = providerResponseSchema.safeParse(body);
     if (!parsed.success) throw new ChatError('invalidResponse');
-    const result = chatResponseSchema.safeParse({ answer: parsed.data.choices[0]!.message.content });
+    const result = chatResponseSchema.safeParse({
+      answer: parsed.data.choices[0]!.message.content,
+      ...chatTelemetry(parsed.data)
+    });
     if (!result.success) throw new ChatError('invalidResponse');
     return result.data;
   } catch (error) {

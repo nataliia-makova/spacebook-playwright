@@ -95,9 +95,98 @@ test('chat reports safe, actionable provider failures over HTTP', async context 
       });
       const response = await send();
       assert.equal(response.status, 200);
-      assert.deepEqual(await response.json(), { answer: 'See the catalogue for hourly prices.' });
+      assert.deepEqual(await response.json(), { answer: 'See the catalogue for hourly prices.', model });
     });
   }
+
+  await context.test('returns provider usage, cached tokens and the configured model cost estimate', async subtest => {
+    config.ai.apiKey = 'synthetic-provider-key';
+    config.ai.model = 'gpt-6-luna';
+    subtest.mock.method(globalThis, 'fetch', async () => Response.json({
+      model: 'gpt-6-luna',
+      choices: [{ message: { content: 'Here are the available prices.' } }],
+      usage: {
+        prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1200,
+        prompt_tokens_details: { cached_tokens: 400 }
+      }
+    }));
+    const response = await send();
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      answer: 'Here are the available prices.',
+      model: 'gpt-6-luna',
+      promptTokens: 1000,
+      completionTokens: 200,
+      totalTokens: 1200,
+      cachedInputTokens: 400,
+      estimatedCostUsd: 0.000164
+    });
+  });
+
+  await context.test('omits unavailable usage and unknown-model pricing without changing the answer', async subtest => {
+    config.ai.apiKey = 'synthetic-provider-key';
+    config.ai.model = 'unlisted-model';
+    subtest.mock.method(globalThis, 'fetch', async () => Response.json({
+      model: 'unlisted-model',
+      choices: [{ message: { content: 'A valid answer.' } }],
+      usage: {
+        prompt_tokens: 10, completion_tokens: 5, total_tokens: 'unavailable',
+        prompt_tokens_details: { cached_tokens: 12 }
+      },
+      private_provider_field: 'must not be returned'
+    }));
+    const response = await send();
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      answer: 'A valid answer.', model: 'unlisted-model',
+      promptTokens: 10, completionTokens: 5
+    });
+  });
+
+  await context.test('supports configured prices and omits cost when cached pricing is incomplete', async subtest => {
+    config.ai.apiKey = 'synthetic-provider-key';
+    config.ai.model = 'custom-model';
+    config.ai.inputPricePerMillion = 2;
+    config.ai.outputPricePerMillion = 3;
+    config.ai.cachedInputPricePerMillion = undefined;
+    subtest.mock.method(globalThis, 'fetch', async () => Response.json({
+      model: 'custom-model',
+      choices: [{ message: { content: 'Custom model answer.' } }],
+      usage: {
+        prompt_tokens: 10, completion_tokens: 5, total_tokens: 15,
+        prompt_tokens_details: { cached_tokens: 4 }
+      }
+    }));
+    const response = await send();
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      answer: 'Custom model answer.', model: 'custom-model',
+      promptTokens: 10, completionTokens: 5, totalTokens: 15, cachedInputTokens: 4
+    });
+  });
+
+  await context.test('uses configured cached-input rates when available', async subtest => {
+    config.ai.apiKey = 'synthetic-provider-key';
+    config.ai.model = 'custom-model';
+    config.ai.inputPricePerMillion = 2;
+    config.ai.cachedInputPricePerMillion = 0.5;
+    config.ai.outputPricePerMillion = 3;
+    subtest.mock.method(globalThis, 'fetch', async () => Response.json({
+      model: 'custom-model',
+      choices: [{ message: { content: 'Custom model answer.' } }],
+      usage: {
+        prompt_tokens: 10, completion_tokens: 5, total_tokens: 15,
+        prompt_tokens_details: { cached_tokens: 4 }
+      }
+    }));
+    const response = await send();
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      answer: 'Custom model answer.', model: 'custom-model',
+      promptTokens: 10, completionTokens: 5, totalTokens: 15, cachedInputTokens: 4,
+      estimatedCostUsd: 0.000029
+    });
+  });
 
   await context.test('invalid requests and foreign origins never call the provider', async subtest => {
     const provider = subtest.mock.method(globalThis, 'fetch', () => { throw new Error('Provider must not be called'); });
