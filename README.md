@@ -184,8 +184,9 @@ this is not a free model. The selected model must support Chat Completions,
 `temperature`, and `max_completion_tokens`. For GPT-6 Luna, requests explicitly set
 `reasoning_effort: "none"` so custom temperature is supported and the short output
 budget is available for the visible answer.
-Successful `/api/chat` responses include the configured or provider-reported model
-identifier and any token counts returned by OpenAI. Cost estimates use standard
+Successful `/api/chat` responses contain exactly `{ "answer": "..." }`.
+Model identifiers, token usage and estimated costs stay in the server-side service
+result and are available to the internal Promptfoo adapter. Cost estimates use standard
 per-million-token rates listed in [OpenAI's API pricing](https://developers.openai.com/api/docs/pricing)
 for `gpt-6-luna` ($0.10 input, $0.01 cached input, $0.50 output) and
 `gpt-5.4-mini` ($0.75 input, $0.075 cached input, $4.50 output). For another model,
@@ -220,15 +221,15 @@ sent to the browser. OpenAI's `insufficient_quota` response has its own 429 erro
 A browser connection failure also has its own message.
 
 Request flow: `ChatAssistant` → `POST /api/chat` → shared Zod validation and existing
-origin checks → `app/server/chat.ts` → native fetch to OpenAI → validated `{answer}`
-and available evaluation telemetry. The service reads the complete current public
-space catalogue from SQLite on each configured request, using an explicit field
+origin checks → `app/server/services/ChatService.ts` → native fetch to OpenAI.
+`ChatService.respond()` returns an internal `{ answer, telemetry }` result; the HTTP
+route explicitly selects and validates only `{ answer }` for the browser.
+The service reads the complete current public space catalogue from SQLite on each configured request, using an explicit field
 projection. It neither reads private records nor writes to the database. Instructions
 live in `app/server/chatPrompt.ts`.
 The model handles filtering, arithmetic and guardrails; these are intentionally
-prompt-based and may fail, making this a learning target for future Promptfoo work.
-No Promptfoo configuration or application mock mode is included. Chat regression
-tests simulate provider/browser failures without making live LLM requests.
+prompt-based and may fail, making this a learning target for Promptfoo evaluations.
+Chat regression tests simulate provider/browser failures without making live LLM requests.
 
 The browser keeps messages only in memory across navigation and widget closing.
 Refresh, authentication changes and **Reset conversation** reset the conversation.
@@ -256,6 +257,41 @@ For live manual acceptance, configure a key, restart, and try:
 Actual answers depend on the current catalogue and model. Model access,
 rate limits and latency can change; manual acceptance requires credentials and
 connectivity. Do not treat successful HTTP responses as proof of factual accuracy.
+
+### Assistant evaluations
+
+`evals/providers/SpaceBookProvider.mts` calls the same `ChatService.respond()` method
+directly, without HTTP or a running Express server. It passes only the validated
+message and dataset conversation history; expected answers, expected spaces and
+grading criteria stay in the evaluators. Promptfoo receives the answer as `output`,
+available usage as `tokenUsage`, estimated USD cost as `cost`, and the model in
+`metadata`. Application code has no Promptfoo dependency.
+
+The adapter opens a dedicated SQLite connection with `readOnly: true` for each
+request and closes it on success or failure. It never uses the application's
+database opener, migrates, seeds, or resets data. Prepare the configured database
+before evaluation; the default dataset expects the six seeded catalogue spaces.
+Extra or edited spaces can change the expected results.
+
+Run these commands from the repository root:
+
+```bash
+npm run eval:test         # Mocked service/adapter tests; no live AI requests
+npm run eval:build        # Compile assertions, adapter and imported server modules
+npm run db:prepare        # If needed: apply migrations and add missing seed spaces
+npm run eval:run          # Live requests using the root .env; billed by the provider
+```
+
+The evaluation build is self-contained under ignored `evals/dist/`; its provider
+and assertion paths are configured in `evals/promptfooconfig.yaml`. It preserves the
+application prompt, model settings and existing completeness/precision criteria.
+HTTP origin checks, public response shape and UI behavior are covered separately
+by backend and Playwright tests.
+
+Sharing is disabled in the evaluation configuration. JSON reports are written to
+ignored `evals/reports/latest.json`, and Promptfoo also stores results in its local
+state directory. Keep answers, conversation history, telemetry and reports internal;
+sanitize them deliberately before any publication. Do not commit generated reports.
 
 Repository layout verification (21 December 2026): typecheck, lint, build, all 25
 backend tests, all 38 Playwright tests and all five report-sanitization tests passed.

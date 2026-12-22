@@ -15,5 +15,6 @@
   "app/shared",
   "app/vite.config.ts",
   "playwright.config.ts"
-]
+],
+  "exclude": ["evals/dist"]
 }

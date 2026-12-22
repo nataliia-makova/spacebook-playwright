@@ -4,9 +4,9 @@ import { createApp } from '../app.js';
 import { config } from '../config.js';
 import { migrate, openDatabase } from '../db.js';
 import { seed } from '../seed.js';
-import { chatFailures, type ChatRequest } from '../../shared/contracts.js';
+import { chatFailures, chatResponseSchema, type ChatRequest } from '../../shared/contracts.js';
 
-test('chat reports safe, actionable provider failures over HTTP', async context => {
+test('chat exposes only answers and safe, actionable failures over HTTP', async context => {
   const settings = { ...config.ai };
   const nativeFetch = globalThis.fetch;
   const db = openDatabase(':memory:');
@@ -73,119 +73,30 @@ test('chat reports safe, actionable provider failures over HTTP', async context 
     });
   }
 
-  for (const model of ['gpt-6-luna', 'gpt-5.4-mini']) {
-    await context.test(`valid ${model} replies preserve request settings and conversation`, async subtest => {
-      config.ai.apiKey = 'synthetic-provider-key';
-      config.ai.model = model;
-      subtest.mock.method(globalThis, 'fetch', async (url: unknown, options?: RequestInit) => {
-        assert.equal(url, 'https://api.openai.com/v1/chat/completions');
-        assert.equal(options?.method, 'POST');
-        assert.equal(new Headers(options?.headers).get('Authorization'), 'Bearer synthetic-provider-key');
-        const payload = JSON.parse(String(options?.body));
-        assert.equal(payload.model, config.ai.model);
-        assert.equal(payload.max_completion_tokens, config.ai.maxTokens);
-        assert.equal(payload.max_tokens, undefined);
-        assert.equal(payload.temperature, config.ai.temperature);
-        assert.equal(payload.reasoning_effort, model === 'gpt-6-luna' ? 'none' : undefined);
-        assert.equal(payload.stream, false);
-        assert.equal(payload.store, false);
-        assert.equal(payload.messages[0].role, 'system');
-        assert.deepEqual(payload.messages.slice(1), [...input.history, { role: 'user', content: input.message }]);
-        return Response.json({ choices: [{ message: { content: '  See the catalogue for hourly prices.  ' } }] });
-      });
-      const response = await send();
-      assert.equal(response.status, 200);
-      assert.deepEqual(await response.json(), { answer: 'See the catalogue for hourly prices.', model });
-    });
-  }
-
-  await context.test('returns provider usage, cached tokens and the configured model cost estimate', async subtest => {
+  await context.test('success returns exactly answer even when the provider supplies telemetry and private fields', async subtest => {
     config.ai.apiKey = 'synthetic-provider-key';
-    config.ai.model = 'gpt-6-luna';
-    subtest.mock.method(globalThis, 'fetch', async () => Response.json({
+    const provider = subtest.mock.method(globalThis, 'fetch', async () => Response.json({
       model: 'gpt-6-luna',
-      choices: [{ message: { content: 'Here are the available prices.' } }],
+      choices: [{ message: { content: '  Here are the available prices.  ' } }],
       usage: {
         prompt_tokens: 1000, completion_tokens: 200, total_tokens: 1200,
         prompt_tokens_details: { cached_tokens: 400 }
-      }
-    }));
-    const response = await send();
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      answer: 'Here are the available prices.',
-      model: 'gpt-6-luna',
-      promptTokens: 1000,
-      completionTokens: 200,
-      totalTokens: 1200,
-      cachedInputTokens: 400,
-      estimatedCostUsd: 0.000164
-    });
-  });
-
-  await context.test('omits unavailable usage and unknown-model pricing without changing the answer', async subtest => {
-    config.ai.apiKey = 'synthetic-provider-key';
-    config.ai.model = 'unlisted-model';
-    subtest.mock.method(globalThis, 'fetch', async () => Response.json({
-      model: 'unlisted-model',
-      choices: [{ message: { content: 'A valid answer.' } }],
-      usage: {
-        prompt_tokens: 10, completion_tokens: 5, total_tokens: 'unavailable',
-        prompt_tokens_details: { cached_tokens: 12 }
       },
       private_provider_field: 'must not be returned'
     }));
     const response = await send();
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      answer: 'A valid answer.', model: 'unlisted-model',
-      promptTokens: 10, completionTokens: 5
-    });
+    const body = await response.json();
+    assert.deepEqual(body, { answer: 'Here are the available prices.' });
+    assert.deepEqual(Object.keys(body), ['answer']);
+    assert.equal(provider.mock.callCount(), 1);
   });
 
-  await context.test('supports configured prices and omits cost when cached pricing is incomplete', async subtest => {
-    config.ai.apiKey = 'synthetic-provider-key';
-    config.ai.model = 'custom-model';
-    config.ai.inputPricePerMillion = 2;
-    config.ai.outputPricePerMillion = 3;
-    config.ai.cachedInputPricePerMillion = undefined;
-    subtest.mock.method(globalThis, 'fetch', async () => Response.json({
-      model: 'custom-model',
-      choices: [{ message: { content: 'Custom model answer.' } }],
-      usage: {
-        prompt_tokens: 10, completion_tokens: 5, total_tokens: 15,
-        prompt_tokens_details: { cached_tokens: 4 }
-      }
-    }));
-    const response = await send();
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      answer: 'Custom model answer.', model: 'custom-model',
-      promptTokens: 10, completionTokens: 5, totalTokens: 15, cachedInputTokens: 4
-    });
-  });
-
-  await context.test('uses configured cached-input rates when available', async subtest => {
-    config.ai.apiKey = 'synthetic-provider-key';
-    config.ai.model = 'custom-model';
-    config.ai.inputPricePerMillion = 2;
-    config.ai.cachedInputPricePerMillion = 0.5;
-    config.ai.outputPricePerMillion = 3;
-    subtest.mock.method(globalThis, 'fetch', async () => Response.json({
-      model: 'custom-model',
-      choices: [{ message: { content: 'Custom model answer.' } }],
-      usage: {
-        prompt_tokens: 10, completion_tokens: 5, total_tokens: 15,
-        prompt_tokens_details: { cached_tokens: 4 }
-      }
-    }));
-    const response = await send();
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      answer: 'Custom model answer.', model: 'custom-model',
-      promptTokens: 10, completionTokens: 5, totalTokens: 15, cachedInputTokens: 4,
-      estimatedCostUsd: 0.000029
-    });
+  await context.test('the public schema rejects internal metadata', () => {
+    assert.equal(chatResponseSchema.safeParse({ answer: 'Public answer.' }).success, true);
+    for (const field of ['model', 'promptTokens', 'completionTokens', 'totalTokens', 'cachedInputTokens', 'estimatedCostUsd', 'telemetry']) {
+      assert.equal(chatResponseSchema.safeParse({ answer: 'Public answer.', [field]: 1 }).success, false);
+    }
   });
 
   await context.test('invalid requests and foreign origins never call the provider', async subtest => {

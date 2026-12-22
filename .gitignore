@@ -21,3 +21,6 @@ automation/allure-public-results/
 automation/allure-pages/
 automation/allure-history.jsonl
 evals/dist
+# Internal Promptfoo results and local state
+evals/reports/
+.promptfoo/

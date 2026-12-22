@@ -5,12 +5,12 @@ import path from 'node:path';
 import { DateTime } from 'luxon';
 import { z } from 'zod';
 import {
-  chatRequestSchema, availabilityQuerySchema, bookingInputSchema, legacyBookingInputSchema, signupSchema, signinSchema, createSpaceSchema, spacesQuerySchema, uuidSchema,
+  chatRequestSchema, chatResponseSchema, availabilityQuerySchema, bookingInputSchema, legacyBookingInputSchema, signupSchema, signinSchema, createSpaceSchema, spacesQuerySchema, uuidSchema,
   TIMEZONE, CURRENCY, type Booking, type Space, type Slot
 } from '../shared/contracts.js';
 import { immediate, type Database } from './db.js';
 import { config } from './config.js';
-import { chat, ChatError } from './chat.js';
+import { ChatService, ChatError } from './services/ChatService.js';
 import { AuthError, assertSameOrigin, clearSession, createUser, currentUser, rateLimit, requireUser, resetLimit, setSession, verifyCredentials } from './auth.js';
 
 type SpaceRow = { id:string; name:string; type:Space['type']; capacity:number; equipment_json:string; hourly_rate:number; opening_hours_json:string; image_url:string };
@@ -117,6 +117,7 @@ function slots(db:Database,space:Space,date:string,duration:number):Slot[] {
 
 export function createApp(db:Database, mode=config.mode) {
   const app=express();
+  const chatService=new ChatService(db);
   app.disable('x-powered-by');
   app.use('/api',express.json({limit:'20kb',strict:true}));
   app.use('/api',(req,_res,next)=>{
@@ -166,7 +167,8 @@ export function createApp(db:Database, mode=config.mode) {
   });
   app.post('/api/chat',async(req,res) => {
     noQuery(req);
-    res.json(await chat(db,parse(chatRequestSchema,req.body)));
+    const result=await chatService.respond(parse(chatRequestSchema,req.body));
+    res.json(chatResponseSchema.parse({answer:result.answer}));
   });
   app.get('/api/spaces',(req,res) => {
     const query=parse(spacesQuerySchema,req.query);

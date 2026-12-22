@@ -83,13 +83,7 @@ export const chatRequestSchema = z.object({
   message: trimmed(300), history: z.array(chatMessageSchema).max(10).default([])
 }).strict();
 export const chatResponseSchema = z.object({
-  answer: trimmed(4000),
-  model: z.string().trim().min(1).max(200).optional(),
-  promptTokens: z.number().int().nonnegative().optional(),
-  completionTokens: z.number().int().nonnegative().optional(),
-  totalTokens: z.number().int().nonnegative().optional(),
-  cachedInputTokens: z.number().int().nonnegative().optional(),
-  estimatedCostUsd: z.number().finite().nonnegative().optional()
+  answer: trimmed(4000)
 }).strict();
 export type ChatMessage = z.infer<typeof chatMessageSchema>;
 export type ChatRequest = z.infer<typeof chatRequestSchema>;

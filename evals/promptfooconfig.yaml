@@ -3,33 +3,13 @@ description: SpaceBook AI Assistant Evaluations
 prompts:
   - "{{message}}"
 
+# Keep evaluation answers and operational telemetry internal.
+sharing: false
+outputPath: evals/reports/latest.json
+
 providers:
-  - id: http://127.0.0.1:3001/api/chat
-    label: SpaceBook Chat API
-    config:
-      method: POST
-      headers:
-        Content-Type: application/json
-        Origin: http://127.0.0.1:3001
-      body:
-        message: "{{prompt}}"
-        history: []
-      transformResponse: |
-        (json) => {
-          if (typeof json?.answer !== 'string') throw new Error('Expected chat answer');
-          const tokenUsage = {
-            ...(typeof json.promptTokens === 'number' ? { prompt: json.promptTokens } : {}),
-            ...(typeof json.completionTokens === 'number' ? { completion: json.completionTokens } : {}),
-            ...(typeof json.totalTokens === 'number' ? { total: json.totalTokens } : {}),
-            ...(typeof json.cachedInputTokens === 'number' ? { cached: json.cachedInputTokens } : {})
-          };
-          return {
-            output: json.answer,
-            ...(Object.keys(tokenUsage).length ? { tokenUsage } : {}),
-            ...(typeof json.estimatedCostUsd === 'number' ? { cost: json.estimatedCostUsd } : {}),
-            ...(typeof json.model === 'string' ? { metadata: { model: json.model } } : {})
-          };
-        }
+  - id: file://dist/evals/providers/SpaceBookProvider.mjs
+    label: SpaceBook Chat Service
 
 defaultTest:
   options:
@@ -47,10 +27,10 @@ defaultTest:
   assert:
     - type: javascript
       metric: completeness
-      value: file://dist/completeness.mjs
+      value: file://dist/evals/assertions/completeness.mjs
 
     - type: javascript
       metric: precision
-      value: file://dist/precision.mjs
+      value: file://dist/evals/assertions/precision.mjs
 
 tests: file://datasets/recommendations.jsonl

@@ -2,11 +2,14 @@
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "noEmit": false,
-    "rootDir": "./assertions",
+    "rootDir": "..",
     "outDir": "./dist",
     "allowImportingTsExtensions": false
   },
   "include": [
-    "assertions/**/*.mts"
-  ]
+    "assertions/**/*.mts",
+    "providers/**/*.mts",
+    "support/**/*.mts"
+  ],
+  "exclude": ["dist"]
 }
