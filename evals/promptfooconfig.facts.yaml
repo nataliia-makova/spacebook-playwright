@@ -1,0 +1,23 @@
+description: SpaceBook Factual Correctness Evaluations
+
+prompts:
+  - "{{message}}"
+
+sharing: false
+
+outputPath: evals/reports/facts.json
+
+providers:
+  - id: file://dist/evals/providers/SpaceBookProvider.mjs
+    label: SpaceBook Chat Service
+
+defaultTest:
+  options:
+    disableVarExpansion: true
+
+  assert:
+    - type: javascript
+      metric: factualCorrectness
+      value: file://dist/evals/assertions/factualCorrectness.mjs
+
+tests: file://datasets/facts.jsonl

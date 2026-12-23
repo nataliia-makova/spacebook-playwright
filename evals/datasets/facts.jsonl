@@ -1,0 +1,3 @@
+{"description":"FACT-001: Hourly price","vars":{"message":"What is the hourly price of Daylight Studio? Answer with only the price in EUR.","history":[],"expectedAnswers":["€30","30 EUR","EUR 30","30 euros","€30.00","30"]}}
+{"description":"FACT-002: Maximum capacity","vars":{"message":"What is the maximum capacity of The Rehearsal Room? Answer with only the number of people.","history":[],"expectedAnswers":["8","8 people"]}}
+{"description":"FACT-003: Rental cost calculation","vars":{"message":"How much does Daylight Studio cost for 3 hours? Answer with only the total amount in EUR.","history":[],"expectedAnswers":["€90","90 EUR","EUR 90","90 euros","€90.00","90"]}}
