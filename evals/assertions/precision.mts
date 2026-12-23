@@ -29,6 +29,18 @@ export default function precision(
     space => normalizedOutput.includes(space.toLowerCase())
   );
 
+  if (expectedSpaces.length === 0) {
+    const pass = foundSpaces.length === 0;
+
+    return {
+      pass,
+      score: pass ? 1 : 0,
+      reason: pass
+        ? 'No unexpected catalogue spaces found'
+        : `Unexpected spaces: ${foundSpaces.join(', ')}`
+    };
+  }
+
   const incorrectSpaces = foundSpaces.filter(
     space => !expectedSpaces.includes(space)
   );

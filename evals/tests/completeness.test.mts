@@ -56,12 +56,16 @@ test('matches space names case-insensitively', () => {
   assert.equal(result.score, 1);
 });
 
-test('rejects an empty expected spaces array', () => {
-  assert.throws(() =>
-    completeness('Some response', {
-      vars: { expectedSpaces: [] }
-    })
-  );
+test('passes when no expected spaces are provided', () => {
+  const result = completeness('Some response', {
+    vars: { expectedSpaces: [] }
+  });
+
+  assert.deepEqual(result, {
+    pass: true,
+    score: 1,
+    reason: 'No expected spaces; completeness is not applicable'
+  });
 });
 
 test('rejects invalid expected spaces data', () => {

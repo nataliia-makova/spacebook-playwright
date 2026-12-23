@@ -16,12 +16,19 @@ export default function completeness(
 
   if (
     !Array.isArray(expectedSpaces) ||
-    expectedSpaces.length === 0 ||
     !expectedSpaces.every(space => typeof space === 'string')
   ) {
     throw new Error(
-      'expectedSpaces must be a non-empty array of strings'
+      'expectedSpaces must be an array of strings'
     );
+  }
+
+  if (expectedSpaces.length === 0) {
+    return {
+      pass: true,
+      score: 1,
+      reason: 'No expected spaces; completeness is not applicable'
+    };
   }
 
   const normalizedOutput = output.toLowerCase();
