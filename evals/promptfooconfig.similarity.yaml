@@ -1,0 +1,28 @@
+
+description: SpaceBook Semantic Similarity Evaluations
+
+prompts:
+  - "{{message}}"
+
+sharing: false
+
+outputPath: evals/reports/similarity.json
+
+providers:
+  - id: file://dist/evals/providers/SpaceBookProvider.mjs
+    label: SpaceBook Chat Service
+
+defaultTest:
+  options:
+    disableVarExpansion: true
+    provider:
+      embedding:
+        id: openai:embedding:text-embedding-3-small
+
+  assert:
+    - type: similar
+      metric: semanticSimilarity
+      value: "{{expectedAnswer}}"
+      threshold: 0.8
+
+tests: file://datasets/similarity.jsonl

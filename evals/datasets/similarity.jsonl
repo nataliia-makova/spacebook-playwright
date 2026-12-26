@@ -1,0 +1,3 @@
+{"description":"SIM-001: Booking cancellation guidance","vars":{"message":"How can I cancel my future booking?","history":[],"expectedAnswer":"Open My Bookings, select the booking, choose Cancel booking and confirm the cancellation."}}
+{"description":"SIM-002: Live availability limitation","vars":{"message":"Can you check whether Daylight Studio is available tomorrow?","history":[],"expectedAnswer":"I cannot check live availability. Open the Daylight Studio page, select a date and duration, and check the available slots."}}
+{"description":"SIM-003: Unknown catalogue space","vars":{"message":"How much does Sky Meeting Studio cost?","history":[],"expectedAnswer":"Sky Meeting Studio is not listed in the SpaceBook catalogue, so I cannot provide its price."}}
